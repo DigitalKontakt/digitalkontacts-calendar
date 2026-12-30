@@ -15,6 +15,9 @@
       --pto: #22c55e;
       --sick: #f59e0b;
       --unpaid: #a855f7;
+      --holiday: #06b6d4;
+      --unpaid-holiday: #94a3b8;
+      --school-holiday: #ec4899;
       --danger: #ef4444;
       --border: #30363d;
     }
@@ -54,7 +57,7 @@
     }
     .pill.over { border-color: var(--danger); color: #fca5a5; }
     main { max-width: 1040px; margin: 16px auto; padding: 0 16px; display: grid; gap: 16px; }
-    .tabs { display: flex; gap: 8px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     button, input, select, textarea {
       font: inherit;
       color: var(--text);
@@ -91,7 +94,7 @@
     .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
     .dow { text-align: center; color: var(--muted); font-size: 0.78rem; padding: 4px 0; }
     .day {
-      min-height: 82px;
+      min-height: 86px;
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -105,7 +108,7 @@
     .day.selected { border-color: var(--accent); }
     .day-num { font-size: 0.82rem; font-weight: 700; }
     .tag {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       padding: 1px 6px;
       border-radius: 5px;
       white-space: nowrap;
@@ -115,6 +118,9 @@
     .tag.pto { background: rgba(34, 197, 94, 0.2); color: #86efac; }
     .tag.sick { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
     .tag.unpaid { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+    .tag.holiday { background: rgba(6, 182, 212, 0.22); color: #67e8f9; }
+    .tag.unpaid_holiday { background: rgba(148, 163, 184, 0.22); color: #cbd5e1; }
+    .tag.school_holiday { background: rgba(236, 72, 153, 0.22); color: #f9a8d4; }
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -137,6 +143,7 @@
     }
     .muted { color: var(--muted); font-size: 0.85rem; }
     .hidden { display: none; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -154,7 +161,7 @@
       <button id="tab-settings" onclick="switchTab('settings')">Settings & Backup</button>
     </div>
 
-    <section id="view-calendar" class="grid-wrap" style="display:grid;gap:14px;">
+    <section id="view-calendar" style="display:grid;gap:14px;">
       <div class="card banner" id="next-banner"></div>
 
       <div class="card">
@@ -179,25 +186,29 @@
           <label style="display:grid;gap:4px;">
             <span class="muted">Type</span>
             <select id="entry-type">
-              <option value="pto">PTO</option>
-              <option value="sick">Sick</option>
-              <option value="unpaid">Unpaid</option>
+              <option value="pto">PTO (Deducts)</option>
+              <option value="sick">Sick (Deducts)</option>
+              <option value="unpaid">Unpaid Off</option>
+              <option value="holiday">Paid Holiday (No PTO Deduction)</option>
+              <option value="unpaid_holiday">Unpaid Holiday (Reminder)</option>
+              <option value="school_holiday">School Holiday / Kids Off (Reminder)</option>
             </select>
           </label>
           <label style="display:grid;gap:4px;">
-            <span class="muted">Custom Hours</span>
+            <span class="muted">Hours (0 for reminders)</span>
             <input id="entry-hours" type="number" step="any" min="0" value="10" />
           </label>
           <label style="display:grid;gap:4px;">
-            <span class="muted">Note</span>
-            <input id="entry-note" type="text" placeholder="Appointment, travel, etc." />
+            <span class="muted">Note / Label</span>
+            <input id="entry-note" type="text" placeholder="Christmas, MLK Day, School Break..." />
           </label>
           <div style="display:flex;align-items:flex-end;">
-            <button class="primary" style="width:100%;" onclick="addEntry()">Add & Deduct</button>
+            <button class="primary" style="width:100%;" onclick="addEntry()">Save to Day</button>
           </div>
         </div>
 
         <div class="chips">
+          <button class="chip" onclick="setHoursPreset(0)">0h Marker</button>
           <button class="chip" onclick="setHoursPreset('shift')">Shift</button>
           <button class="chip" onclick="setHoursPreset('half')">Half</button>
           <button class="chip" onclick="setHoursPreset(4)">4h</button>
@@ -213,14 +224,26 @@
 
     <section id="view-upcoming" class="card hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <h3 style="margin:0;">Upcoming Scheduled Time Off</h3>
-        <button class="primary" onclick="exportAllIcs()">Export All Time-Off (.ics)</button>
+        <h3 style="margin:0;">Upcoming Reminders & Holidays</h3>
+        <button class="primary" onclick="exportAllIcs()">Export Filtered (.ics)</button>
+      </div>
+      <div class="filter-row">
+        <span class="muted">Filter:</span>
+        <select id="upcoming-filter" onchange="renderUpcoming()">
+          <option value="all">All Upcoming</option>
+          <option value="school_holiday">School Holidays Only</option>
+          <option value="holiday">Paid Holidays Only</option>
+          <option value="unpaid_holiday">Unpaid Holidays Only</option>
+          <option value="pto">PTO Only</option>
+          <option value="sick">Sick Only</option>
+          <option value="unpaid">Unpaid Off Only</option>
+        </select>
       </div>
       <div class="list" id="upcoming-list"></div>
     </section>
 
     <section id="view-settings" class="card hidden">
-      <h3 style="margin-top:0;">Balances & Shift Defaults</h3>
+      <h3 style="margin-top:0;">Balances, Presets & Backup</h3>
       <div class="form-grid">
         <label style="display:grid;gap:4px;">
           <span class="muted">Annual PTO Hours</span>
@@ -241,6 +264,7 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
         <button class="primary" onclick="saveSettings()">Save Settings</button>
+        <button onclick="seedPresets()">Load 2026–2027 Holiday & School Presets</button>
         <button onclick="exportJson()">Backup JSON</button>
         <button onclick="document.getElementById('import-file').click()">Restore JSON</button>
         <button class="danger" onclick="resetAll()">Reset All Data</button>
@@ -251,8 +275,30 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "digitalkontacts_multi_year_v1";
+    const STORAGE_KEY = "digitalkontacts_multi_year_v2";
     const memoryFallback = {};
+
+    const TYPE_LABELS = {
+      pto: "PTO",
+      sick: "Sick",
+      unpaid: "Unpaid",
+      holiday: "Paid Holiday",
+      unpaid_holiday: "Unpaid Holiday",
+      school_holiday: "School Holiday"
+    };
+
+    const PRESET_DATES_2026_2027 = [
+      { date: "2026-12-25", type: "holiday", hours: 0, note: "Christmas Day (Company Paid)" },
+      { date: "2027-01-01", type: "holiday", hours: 0, note: "New Year's Day (Company Paid)" },
+      { date: "2027-01-18", type: "school_holiday", hours: 0, note: "MLK Jr. Day — School Closed" },
+      { date: "2027-02-15", type: "school_holiday", hours: 0, note: "Presidents' Day — School Closed" },
+      { date: "2027-05-31", type: "holiday", hours: 0, note: "Memorial Day (Company Paid)" },
+      { date: "2027-07-05", type: "holiday", hours: 0, note: "Independence Day Observed (Company Paid)" },
+      { date: "2027-09-06", type: "holiday", hours: 0, note: "Labor Day (Company Paid)" },
+      { date: "2027-11-25", type: "holiday", hours: 0, note: "Thanksgiving (Company Paid)" },
+      { date: "2027-11-26", type: "holiday", hours: 0, note: "Day After Thanksgiving (Company Paid)" },
+      { date: "2027-12-24", type: "unpaid_holiday", hours: 0, note: "Christmas Eve (Check Policy)" }
+    ];
 
     function readStore() {
       try { return localStorage.getItem(STORAGE_KEY); } catch { return memoryFallback[STORAGE_KEY] || null; }
@@ -268,7 +314,7 @@
 
     const defaultState = {
       settings: { ptoAllowance: 160, sickAllowance: 56, shiftHours: 10, leadDays: 7 },
-      entries: {} // { "YYYY-MM-DD": [{ id, type, hours, note }] }
+      entries: {}
     };
 
     let state = loadState();
@@ -300,19 +346,23 @@
     }
 
     function computeTotals() {
-      let usedPto = 0, usedSick = 0, usedUnpaid = 0;
+      let usedPto = 0, usedSick = 0, usedUnpaid = 0, holidayCount = 0, schoolCount = 0;
       for (const list of Object.values(state.entries)) {
         for (const item of list) {
           const h = Number(item.hours) || 0;
           if (item.type === "pto") usedPto += h;
           else if (item.type === "sick") usedSick += h;
           else if (item.type === "unpaid") usedUnpaid += h;
+          else if (item.type === "holiday" || item.type === "unpaid_holiday") holidayCount += 1;
+          else if (item.type === "school_holiday") schoolCount += 1;
         }
       }
       return {
         usedPto,
         usedSick,
         usedUnpaid,
+        holidayCount,
+        schoolCount,
         remPto: state.settings.ptoAllowance - usedPto,
         remSick: state.settings.sickAllowance - usedSick
       };
@@ -331,6 +381,17 @@
       renderCalendar();
     }
 
+    function onTypeChange() {
+      const type = document.getElementById("entry-type").value;
+      const hoursInput = document.getElementById("entry-hours");
+      if (type === "holiday" || type === "unpaid_holiday" || type === "school_holiday") {
+        hoursInput.value = 0;
+      } else if (Number(hoursInput.value) === 0) {
+        hoursInput.value = state.settings.shiftHours;
+      }
+      updatePreview();
+    }
+
     function setHoursPreset(preset) {
       const input = document.getElementById("entry-hours");
       if (preset === "shift") input.value = state.settings.shiftHours;
@@ -343,18 +404,26 @@
       const type = document.getElementById("entry-type").value;
       const hours = Number(document.getElementById("entry-hours").value) || 0;
       const t = computeTotals();
-      const after = type === "pto" ? t.remPto - hours : type === "sick" ? t.remSick - hours : null;
-      document.getElementById("deduction-preview").textContent =
-        after === null
-          ? `Preview: +${fmt(hours)}h Unpaid Off (no PTO/Sick deduction)`
-          : `Preview: -${fmt(hours)}h ${type.toUpperCase()} -> ${fmt(after)}h remaining`;
+      if (type === "pto") {
+        document.getElementById("deduction-preview").textContent =
+          `Preview: -${fmt(hours)}h PTO -> ${fmt(t.remPto - hours)}h remaining`;
+      } else if (type === "sick") {
+        document.getElementById("deduction-preview").textContent =
+          `Preview: -${fmt(hours)}h Sick -> ${fmt(t.remSick - hours)}h remaining`;
+      } else if (type === "unpaid") {
+        document.getElementById("deduction-preview").textContent =
+          `Preview: +${fmt(hours)}h Unpaid Off (no PTO/Sick deduction)`;
+      } else {
+        document.getElementById("deduction-preview").textContent =
+          `Preview: ${TYPE_LABELS[type]} reminder (${fmt(hours)}h) — does NOT deduct PTO or Sick`;
+      }
     }
 
     function addEntry() {
       const type = document.getElementById("entry-type").value;
       const hours = Number(document.getElementById("entry-hours").value);
       const note = document.getElementById("entry-note").value.trim();
-      if (!Number.isFinite(hours) || hours <= 0) return;
+      if (!Number.isFinite(hours) || hours < 0) return;
       state.entries[selectedDate] = state.entries[selectedDate] || [];
       state.entries[selectedDate].push({
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
@@ -373,6 +442,26 @@
       saveState();
     }
 
+    function seedPresets() {
+      let added = 0;
+      for (const p of PRESET_DATES_2026_2027) {
+        state.entries[p.date] = state.entries[p.date] || [];
+        const exists = state.entries[p.date].some((e) => e.type === p.type && e.note === p.note);
+        if (!exists) {
+          state.entries[p.date].push({
+            id: `preset-${p.date}-${p.type}-${added}`,
+            type: p.type,
+            hours: p.hours,
+            note: p.note
+          });
+          added += 1;
+        }
+      }
+      saveState();
+      syncSettingsInputs();
+      alert(added ? `Added ${added} holiday & school presets.` : "Presets were already loaded.");
+    }
+
     function renderBalances() {
       const t = computeTotals();
       const pills = document.getElementById("balance-pills");
@@ -380,6 +469,8 @@
         <span class="pill ${t.remPto < 0 ? "over" : ""}">PTO: ${fmt(t.remPto)}h left (${fmt(t.usedPto)}/${fmt(state.settings.ptoAllowance)}h)</span>
         <span class="pill ${t.remSick < 0 ? "over" : ""}">Sick: ${fmt(t.remSick)}h left (${fmt(t.usedSick)}/${fmt(state.settings.sickAllowance)}h)</span>
         <span class="pill">Unpaid: ${fmt(t.usedUnpaid)}h</span>
+        <span class="pill">Holidays: ${t.holidayCount}</span>
+        <span class="pill">School Off: ${t.schoolCount}</span>
       `;
     }
 
@@ -395,15 +486,15 @@
       upcoming.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
       const banner = document.getElementById("next-banner");
       if (!upcoming.length) {
-        banner.innerHTML = `<div><strong>Next Time Off:</strong> None scheduled yet.</div><span class="muted">Click any day below to add PTO, Sick, or Unpaid hours.</span>`;
+        banner.innerHTML = `<div><strong>Next Reminder:</strong> None scheduled yet.</div><span class="muted">Click any day or load presets in Settings & Backup.</span>`;
         return;
       }
       const next = upcoming[0];
-      const summary = next.list.map((e) => `${e.type.toUpperCase()} ${fmt(e.hours)}h`).join(", ");
+      const summary = next.list.map((e) => `${TYPE_LABELS[e.type] || e.type}${e.hours ? ` ${fmt(e.hours)}h` : ""}`).join(", ");
       const when = next.daysAway === 0 ? "Today" : next.daysAway === 1 ? "Tomorrow" : `In ${next.daysAway} days`;
       const soon = next.daysAway <= state.settings.leadDays ? " (Reminder window)" : "";
       banner.innerHTML = `
-        <div><strong>Next Time Off:</strong> ${next.dateStr} — ${summary} <span class="muted">${soon}</span></div>
+        <div><strong>Next Reminder:</strong> ${next.dateStr} — ${summary} <span class="muted">${soon}</span></div>
         <button onclick="selectedDate='${next.dateStr}';renderDay();renderCalendar();">${when}</button>
       `;
     }
@@ -446,7 +537,11 @@
         btn.className = `day ${c.muted ? "muted" : ""} ${iso === selectedDate ? "selected" : ""}`;
         btn.onclick = () => { selectedDate = iso; renderDay(); renderCalendar(); };
         btn.innerHTML = `<span class="day-num">${c.date.getDate()}</span>` +
-          list.slice(0, 2).map((e) => `<span class="tag ${e.type}">${e.type.toUpperCase()} ${fmt(e.hours)}h</span>`).join("") +
+          list.slice(0, 2).map((e) => {
+            const label = TYPE_LABELS[e.type] || e.type.toUpperCase();
+            const suffix = e.hours ? ` ${fmt(e.hours)}h` : "";
+            return `<span class="tag ${e.type}">${label}${suffix}</span>`;
+          }).join("") +
           (list.length > 2 ? `<span class="muted">+${list.length - 2} more</span>` : "");
         grid.appendChild(btn);
       }
@@ -456,12 +551,12 @@
       document.getElementById("day-title").textContent = `Schedule for ${selectedDate}`;
       const list = state.entries[selectedDate] || [];
       const container = document.getElementById("day-entries");
-      container.innerHTML = list.length ? "" : `<p class="muted">No time off logged for this date.</p>`;
+      container.innerHTML = list.length ? "" : `<p class="muted">No entries or reminders for this date.</p>`;
       for (const item of list) {
         const row = document.createElement("div");
         row.className = "row";
         row.innerHTML = `
-          <div><strong>${item.type.toUpperCase()}</strong> — ${fmt(item.hours)}h ${item.note ? `<span class="muted">(${item.note})</span>` : ""}</div>
+          <div><strong>${TYPE_LABELS[item.type] || item.type}</strong>${item.hours ? ` — ${fmt(item.hours)}h` : ""} ${item.note ? `<span class="muted">(${item.note})</span>` : ""}</div>
           <button class="danger" onclick="removeEntry('${selectedDate}','${item.id}')">Remove</button>
         `;
         container.appendChild(row);
@@ -469,21 +564,29 @@
       updatePreview();
     }
 
-    function renderUpcoming() {
+    function getFilteredUpcoming() {
+      const filter = document.getElementById("upcoming-filter").value;
       const today = todayIso();
       const rows = [];
       for (const [dateStr, list] of Object.entries(state.entries)) {
         if (dateStr >= today) {
-          for (const e of list) rows.push({ dateStr, ...e });
+          for (const e of list) {
+            if (filter === "all" || e.type === filter) rows.push({ dateStr, ...e });
+          }
         }
       }
       rows.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+      return rows;
+    }
+
+    function renderUpcoming() {
+      const rows = getFilteredUpcoming();
       const box = document.getElementById("upcoming-list");
-      box.innerHTML = rows.length ? "" : `<p class="muted">No upcoming time off scheduled.</p>`;
+      box.innerHTML = rows.length ? "" : `<p class="muted">No matching upcoming reminders.</p>`;
       for (const r of rows) {
         const div = document.createElement("div");
         div.className = "row";
-        div.innerHTML = `<div><strong>${r.dateStr}</strong> — ${r.type.toUpperCase()} ${fmt(r.hours)}h ${r.note ? `<span class="muted">• ${r.note}</span>` : ""}</div>`;
+        div.innerHTML = `<div><strong>${r.dateStr}</strong> — ${TYPE_LABELS[r.type] || r.type}${r.hours ? ` ${fmt(r.hours)}h` : ""} ${r.note ? `<span class="muted">• ${r.note}</span>` : ""}</div>`;
         box.appendChild(div);
       }
     }
@@ -495,7 +598,7 @@
       document.getElementById("cfg-lead").value = state.settings.leadDays;
       const t = computeTotals();
       document.getElementById("settings-summary").textContent =
-        `Used: ${fmt(t.usedPto)}h PTO, ${fmt(t.usedSick)}h Sick, ${fmt(t.usedUnpaid)}h Unpaid.`;
+        `Used: ${fmt(t.usedPto)}h PTO, ${fmt(t.usedSick)}h Sick, ${fmt(t.usedUnpaid)}h Unpaid • ${t.holidayCount} Holidays • ${t.schoolCount} School Off.`;
     }
 
     function saveSettings() {
@@ -515,15 +618,16 @@
       ];
       for (const it of items) {
         const d = it.dateStr.replaceAll("-", "");
+        const label = TYPE_LABELS[it.type] || it.type;
         lines.push(
           "BEGIN:VEVENT",
           `UID:${it.dateStr}-${it.id}@digitalkontacts`,
           `DTSTART;VALUE=DATE:${d}`,
-          `SUMMARY:DigitalKontacts ${it.type.toUpperCase()} (${fmt(it.hours)}h)`,
-          `DESCRIPTION:${(it.note || "Scheduled time off").replace(/\r?\n/g, " ")}`,
+          `SUMMARY:DigitalKontacts ${label}${it.hours ? ` (${fmt(it.hours)}h)` : ""}`,
+          `DESCRIPTION:${(it.note || label).replace(/\r?\n/g, " ")}`,
           "BEGIN:VALARM",
           "ACTION:DISPLAY",
-          "DESCRIPTION:Upcoming time off reminder",
+          "DESCRIPTION:Upcoming calendar reminder",
           "TRIGGER:-P1D",
           "END:VALARM",
           "END:VEVENT"
@@ -550,17 +654,16 @@
     }
 
     function exportAllIcs() {
-      const all = [];
-      for (const [dateStr, list] of Object.entries(state.entries)) {
-        for (const e of list) all.push({ ...e, dateStr });
-      }
-      if (!all.length) return;
-      downloadFile("digitalkontacts-time-off.ics", buildIcs(all), "text/calendar");
+      const rows = getFilteredUpcoming();
+      if (!rows.length) return;
+      downloadFile("digitalkontacts-reminders.ics", buildIcs(rows), "text/calendar");
     }
 
     function shareDaySms() {
       const list = state.entries[selectedDate] || [];
-      const summary = list.length ? list.map((e) => `${e.type.toUpperCase()} ${fmt(e.hours)}h`).join(", ") : "No time off logged";
+      const summary = list.length
+        ? list.map((e) => `${TYPE_LABELS[e.type] || e.type}${e.hours ? ` ${fmt(e.hours)}h` : ""}${e.note ? ` (${e.note})` : ""}`).join(", ")
+        : "No entries logged";
       const body = encodeURIComponent(`DigitalKontacts reminder for ${selectedDate}: ${summary}`);
       window.location.href = `sms:?body=${body}`;
     }
@@ -590,13 +693,13 @@
     }
 
     function resetAll() {
-      if (!confirm("Clear all scheduled PTO/Sick/Unpaid entries and reset settings?")) return;
+      if (!confirm("Clear all scheduled entries, holidays, and school reminders?")) return;
       state = structuredClone(defaultState);
       saveState();
       syncSettingsInputs();
     }
 
-    document.getElementById("entry-type").addEventListener("change", updatePreview);
+    document.getElementById("entry-type").addEventListener("change", onTypeChange);
     document.getElementById("entry-hours").addEventListener("input", updatePreview);
 
     function renderAll() {
