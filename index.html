@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DigitalKontacts Shift & PTO Calendar</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1f2630;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #38bdf8;
+      --pto: #22c55e;
+      --sick: #f59e0b;
+      --unpaid: #a855f7;
+      --danger: #ef4444;
+      --border: #30363d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 48px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(13, 17, 23, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.2px; }
+    .balances { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.85rem; }
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+    .pill.over { border-color: var(--danger); color: #fca5a5; }
+    main { max-width: 1040px; margin: 16px auto; padding: 0 16px; display: grid; gap: 16px; }
+    .tabs { display: flex; gap: 8px; }
+    button, input, select, textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #06131c; border-color: transparent; }
+    button.danger { background: #3b1519; border-color: var(--danger); color: #fecaca; }
+    button.active { outline: 2px solid var(--accent); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-left: 4px solid var(--accent);
+    }
+    .cal-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .dow { text-align: center; color: var(--muted); font-size: 0.78rem; padding: 4px 0; }
+    .day {
+      min-height: 82px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .day.muted { opacity: 0.4; }
+    .day.selected { border-color: var(--accent); }
+    .day-num { font-size: 0.82rem; font-weight: 700; }
+    .tag {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tag.pto { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .tag.sick { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .tag.unpaid { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { padding: 4px 9px; font-size: 0.8rem; border-radius: 999px; }
+    .list { display: grid; gap: 8px; margin-top: 10px; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-row">
+      <div class="brand">DigitalKontacts Multi-Year PTO & Shift</div>
+      <div class="balances" id="balance-pills"></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button id="tab-calendar" class="active" onclick="switchTab('calendar')">Calendar</button>
+      <button id="tab-upcoming" onclick="switchTab('upcoming')">Upcoming Reminders</button>
+      <button id="tab-settings" onclick="switchTab('settings')">Settings & Backup</button>
+    </div>
+
+    <section id="view-calendar" class="grid-wrap" style="display:grid;gap:14px;">
+      <div class="card banner" id="next-banner"></div>
+
+      <div class="card">
+        <div class="cal-controls">
+          <button onclick="shiftMonth(-1)">Prev</button>
+          <strong id="month-label"></strong>
+          <button onclick="shiftMonth(1)">Next</button>
+        </div>
+        <div class="grid" id="calendar-grid"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3 id="day-title" style="margin:0;"></h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="exportDayIcs()">Export Day .ics Alert</button>
+            <button onclick="shareDaySms()">Text Reminder (sms:)</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label style="display:grid;gap:4px;">
+            <span class="muted">Type</span>
+            <select id="entry-type">
+              <option value="pto">PTO</option>
+              <option value="sick">Sick</option>
+              <option value="unpaid">Unpaid</option>
+            </select>
+          </label>
+          <label style="display:grid;gap:4px;">
+            <span class="muted">Custom Hours</span>
+            <input id="entry-hours" type="number" step="any" min="0" value="10" />
+          </label>
+          <label style="display:grid;gap:4px;">
+            <span class="muted">Note</span>
+            <input id="entry-note" type="text" placeholder="Appointment, travel, etc." />
+          </label>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="primary" style="width:100%;" onclick="addEntry()">Add & Deduct</button>
+          </div>
+        </div>
+
+        <div class="chips">
+          <button class="chip" onclick="setHoursPreset('shift')">Shift</button>
+          <button class="chip" onclick="setHoursPreset('half')">Half</button>
+          <button class="chip" onclick="setHoursPreset(4)">4h</button>
+          <button class="chip" onclick="setHoursPreset(8)">8h</button>
+          <button class="chip" onclick="setHoursPreset(10)">10h</button>
+          <button class="chip" onclick="setHoursPreset(12)">12h</button>
+        </div>
+
+        <p class="muted" id="deduction-preview" style="margin:8px 0 0;"></p>
+        <div class="list" id="day-entries"></div>
+      </div>
+    </section>
+
+    <section id="view-upcoming" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h3 style="margin:0;">Upcoming Scheduled Time Off</h3>
+        <button class="primary" onclick="exportAllIcs()">Export All Time-Off (.ics)</button>
+      </div>
+      <div class="list" id="upcoming-list"></div>
+    </section>
+
+    <section id="view-settings" class="card hidden">
+      <h3 style="margin-top:0;">Balances & Shift Defaults</h3>
+      <div class="form-grid">
+        <label style="display:grid;gap:4px;">
+          <span class="muted">Annual PTO Hours</span>
+          <input id="cfg-pto" type="number" step="any" min="0" />
+        </label>
+        <label style="display:grid;gap:4px;">
+          <span class="muted">Annual Sick Hours</span>
+          <input id="cfg-sick" type="number" step="any" min="0" />
+        </label>
+        <label style="display:grid;gap:4px;">
+          <span class="muted">Default Shift Hours</span>
+          <input id="cfg-shift" type="number" step="any" min="0" />
+        </label>
+        <label style="display:grid;gap:4px;">
+          <span class="muted">Reminder Lead (Days)</span>
+          <input id="cfg-lead" type="number" min="1" max="60" />
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button class="primary" onclick="saveSettings()">Save Settings</button>
+        <button onclick="exportJson()">Backup JSON</button>
+        <button onclick="document.getElementById('import-file').click()">Restore JSON</button>
+        <button class="danger" onclick="resetAll()">Reset All Data</button>
+        <input id="import-file" type="file" accept="application/json" class="hidden" onchange="importJson(event)" />
+      </div>
+      <p class="muted" id="settings-summary" style="margin-top:12px;"></p>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "digitalkontacts_multi_year_v1";
+    const memoryFallback = {};
+
+    function readStore() {
+      try { return localStorage.getItem(STORAGE_KEY); } catch { return memoryFallback[STORAGE_KEY] || null; }
+    }
+    function writeStore(val) {
+      try { localStorage.setItem(STORAGE_KEY, val); } catch { memoryFallback[STORAGE_KEY] = val; }
+    }
+
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    const defaultState = {
+      settings: { ptoAllowance: 160, sickAllowance: 56, shiftHours: 10, leadDays: 7 },
+      entries: {} // { "YYYY-MM-DD": [{ id, type, hours, note }] }
+    };
+
+    let state = loadState();
+    let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    let selectedDate = todayIso();
+
+    function loadState() {
+      try {
+        const raw = readStore();
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+          entries: parsed.entries || {}
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      writeStore(JSON.stringify(state));
+      renderAll();
+    }
+
+    function fmt(n) {
+      const rounded = Math.round(n * 1000) / 1000;
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    function computeTotals() {
+      let usedPto = 0, usedSick = 0, usedUnpaid = 0;
+      for (const list of Object.values(state.entries)) {
+        for (const item of list) {
+          const h = Number(item.hours) || 0;
+          if (item.type === "pto") usedPto += h;
+          else if (item.type === "sick") usedSick += h;
+          else if (item.type === "unpaid") usedUnpaid += h;
+        }
+      }
+      return {
+        usedPto,
+        usedSick,
+        usedUnpaid,
+        remPto: state.settings.ptoAllowance - usedPto,
+        remSick: state.settings.sickAllowance - usedSick
+      };
+    }
+
+    function switchTab(tab) {
+      for (const t of ["calendar", "upcoming", "settings"]) {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
+      }
+      if (tab === "settings") syncSettingsInputs();
+    }
+
+    function shiftMonth(delta) {
+      currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + delta, 1);
+      renderCalendar();
+    }
+
+    function setHoursPreset(preset) {
+      const input = document.getElementById("entry-hours");
+      if (preset === "shift") input.value = state.settings.shiftHours;
+      else if (preset === "half") input.value = state.settings.shiftHours / 2;
+      else input.value = preset;
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const type = document.getElementById("entry-type").value;
+      const hours = Number(document.getElementById("entry-hours").value) || 0;
+      const t = computeTotals();
+      const after = type === "pto" ? t.remPto - hours : type === "sick" ? t.remSick - hours : null;
+      document.getElementById("deduction-preview").textContent =
+        after === null
+          ? `Preview: +${fmt(hours)}h Unpaid Off (no PTO/Sick deduction)`
+          : `Preview: -${fmt(hours)}h ${type.toUpperCase()} -> ${fmt(after)}h remaining`;
+    }
+
+    function addEntry() {
+      const type = document.getElementById("entry-type").value;
+      const hours = Number(document.getElementById("entry-hours").value);
+      const note = document.getElementById("entry-note").value.trim();
+      if (!Number.isFinite(hours) || hours <= 0) return;
+      state.entries[selectedDate] = state.entries[selectedDate] || [];
+      state.entries[selectedDate].push({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        type,
+        hours,
+        note
+      });
+      document.getElementById("entry-note").value = "";
+      saveState();
+    }
+
+    function removeEntry(dateStr, id) {
+      if (!state.entries[dateStr]) return;
+      state.entries[dateStr] = state.entries[dateStr].filter((x) => x.id !== id);
+      if (!state.entries[dateStr].length) delete state.entries[dateStr];
+      saveState();
+    }
+
+    function renderBalances() {
+      const t = computeTotals();
+      const pills = document.getElementById("balance-pills");
+      pills.innerHTML = `
+        <span class="pill ${t.remPto < 0 ? "over" : ""}">PTO: ${fmt(t.remPto)}h left (${fmt(t.usedPto)}/${fmt(state.settings.ptoAllowance)}h)</span>
+        <span class="pill ${t.remSick < 0 ? "over" : ""}">Sick: ${fmt(t.remSick)}h left (${fmt(t.usedSick)}/${fmt(state.settings.sickAllowance)}h)</span>
+        <span class="pill">Unpaid: ${fmt(t.usedUnpaid)}h</span>
+      `;
+    }
+
+    function renderBanner() {
+      const today = todayIso();
+      const upcoming = [];
+      for (const [dateStr, list] of Object.entries(state.entries)) {
+        if (dateStr >= today && list.length) {
+          const daysAway = Math.round((new Date(dateStr + "T00:00:00") - new Date(today + "T00:00:00")) / 86400000);
+          upcoming.push({ dateStr, daysAway, list });
+        }
+      }
+      upcoming.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+      const banner = document.getElementById("next-banner");
+      if (!upcoming.length) {
+        banner.innerHTML = `<div><strong>Next Time Off:</strong> None scheduled yet.</div><span class="muted">Click any day below to add PTO, Sick, or Unpaid hours.</span>`;
+        return;
+      }
+      const next = upcoming[0];
+      const summary = next.list.map((e) => `${e.type.toUpperCase()} ${fmt(e.hours)}h`).join(", ");
+      const when = next.daysAway === 0 ? "Today" : next.daysAway === 1 ? "Tomorrow" : `In ${next.daysAway} days`;
+      const soon = next.daysAway <= state.settings.leadDays ? " (Reminder window)" : "";
+      banner.innerHTML = `
+        <div><strong>Next Time Off:</strong> ${next.dateStr} — ${summary} <span class="muted">${soon}</span></div>
+        <button onclick="selectedDate='${next.dateStr}';renderDay();renderCalendar();">${when}</button>
+      `;
+    }
+
+    function renderCalendar() {
+      const y = currentMonth.getFullYear();
+      const m = currentMonth.getMonth();
+      document.getElementById("month-label").textContent =
+        currentMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+      const firstDow = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const prevDays = new Date(y, m, 0).getDate();
+
+      const grid = document.getElementById("calendar-grid");
+      grid.innerHTML = "";
+      for (const d of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
+        const el = document.createElement("div");
+        el.className = "dow";
+        el.textContent = d;
+        grid.appendChild(el);
+      }
+
+      const cells = [];
+      for (let i = firstDow - 1; i >= 0; i--) {
+        cells.push({ date: new Date(y, m - 1, prevDays - i), muted: true });
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        cells.push({ date: new Date(y, m, d), muted: false });
+      }
+      while (cells.length % 7 !== 0) {
+        const nextDay = cells.length - (firstDow + daysInMonth) + 1;
+        cells.push({ date: new Date(y, m + 1, nextDay), muted: true });
+      }
+
+      for (const c of cells) {
+        const iso = `${c.date.getFullYear()}-${String(c.date.getMonth() + 1).padStart(2, "0")}-${String(c.date.getDate()).padStart(2, "0")}`;
+        const list = state.entries[iso] || [];
+        const btn = document.createElement("button");
+        btn.className = `day ${c.muted ? "muted" : ""} ${iso === selectedDate ? "selected" : ""}`;
+        btn.onclick = () => { selectedDate = iso; renderDay(); renderCalendar(); };
+        btn.innerHTML = `<span class="day-num">${c.date.getDate()}</span>` +
+          list.slice(0, 2).map((e) => `<span class="tag ${e.type}">${e.type.toUpperCase()} ${fmt(e.hours)}h</span>`).join("") +
+          (list.length > 2 ? `<span class="muted">+${list.length - 2} more</span>` : "");
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderDay() {
+      document.getElementById("day-title").textContent = `Schedule for ${selectedDate}`;
+      const list = state.entries[selectedDate] || [];
+      const container = document.getElementById("day-entries");
+      container.innerHTML = list.length ? "" : `<p class="muted">No time off logged for this date.</p>`;
+      for (const item of list) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `
+          <div><strong>${item.type.toUpperCase()}</strong> — ${fmt(item.hours)}h ${item.note ? `<span class="muted">(${item.note})</span>` : ""}</div>
+          <button class="danger" onclick="removeEntry('${selectedDate}','${item.id}')">Remove</button>
+        `;
+        container.appendChild(row);
+      }
+      updatePreview();
+    }
+
+    function renderUpcoming() {
+      const today = todayIso();
+      const rows = [];
+      for (const [dateStr, list] of Object.entries(state.entries)) {
+        if (dateStr >= today) {
+          for (const e of list) rows.push({ dateStr, ...e });
+        }
+      }
+      rows.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+      const box = document.getElementById("upcoming-list");
+      box.innerHTML = rows.length ? "" : `<p class="muted">No upcoming time off scheduled.</p>`;
+      for (const r of rows) {
+        const div = document.createElement("div");
+        div.className = "row";
+        div.innerHTML = `<div><strong>${r.dateStr}</strong> — ${r.type.toUpperCase()} ${fmt(r.hours)}h ${r.note ? `<span class="muted">• ${r.note}</span>` : ""}</div>`;
+        box.appendChild(div);
+      }
+    }
+
+    function syncSettingsInputs() {
+      document.getElementById("cfg-pto").value = state.settings.ptoAllowance;
+      document.getElementById("cfg-sick").value = state.settings.sickAllowance;
+      document.getElementById("cfg-shift").value = state.settings.shiftHours;
+      document.getElementById("cfg-lead").value = state.settings.leadDays;
+      const t = computeTotals();
+      document.getElementById("settings-summary").textContent =
+        `Used: ${fmt(t.usedPto)}h PTO, ${fmt(t.usedSick)}h Sick, ${fmt(t.usedUnpaid)}h Unpaid.`;
+    }
+
+    function saveSettings() {
+      state.settings.ptoAllowance = Math.max(0, Number(document.getElementById("cfg-pto").value) || 0);
+      state.settings.sickAllowance = Math.max(0, Number(document.getElementById("cfg-sick").value) || 0);
+      state.settings.shiftHours = Math.max(0, Number(document.getElementById("cfg-shift").value) || 0);
+      state.settings.leadDays = Math.max(1, Number(document.getElementById("cfg-lead").value) || 7);
+      saveState();
+      syncSettingsInputs();
+    }
+
+    function buildIcs(items) {
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//DigitalKontacts//Multi-Year PTO//EN"
+      ];
+      for (const it of items) {
+        const d = it.dateStr.replaceAll("-", "");
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:${it.dateStr}-${it.id}@digitalkontacts`,
+          `DTSTART;VALUE=DATE:${d}`,
+          `SUMMARY:DigitalKontacts ${it.type.toUpperCase()} (${fmt(it.hours)}h)`,
+          `DESCRIPTION:${(it.note || "Scheduled time off").replace(/\r?\n/g, " ")}`,
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          "DESCRIPTION:Upcoming time off reminder",
+          "TRIGGER:-P1D",
+          "END:VALARM",
+          "END:VEVENT"
+        );
+      }
+      lines.push("END:VCALENDAR");
+      return lines.join("\r\n");
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportDayIcs() {
+      const list = state.entries[selectedDate] || [];
+      if (!list.length) return;
+      downloadFile(`digitalkontacts-${selectedDate}.ics`, buildIcs(list.map((e) => ({ ...e, dateStr: selectedDate }))), "text/calendar");
+    }
+
+    function exportAllIcs() {
+      const all = [];
+      for (const [dateStr, list] of Object.entries(state.entries)) {
+        for (const e of list) all.push({ ...e, dateStr });
+      }
+      if (!all.length) return;
+      downloadFile("digitalkontacts-time-off.ics", buildIcs(all), "text/calendar");
+    }
+
+    function shareDaySms() {
+      const list = state.entries[selectedDate] || [];
+      const summary = list.length ? list.map((e) => `${e.type.toUpperCase()} ${fmt(e.hours)}h`).join(", ") : "No time off logged";
+      const body = encodeURIComponent(`DigitalKontacts reminder for ${selectedDate}: ${summary}`);
+      window.location.href = `sms:?body=${body}`;
+    }
+
+    function exportJson() {
+      downloadFile("digitalkontacts-backup.json", JSON.stringify(state, null, 2), "application/json");
+    }
+
+    function importJson(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          state = {
+            settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+            entries: parsed.entries || {}
+          };
+          saveState();
+          syncSettingsInputs();
+        } catch {
+          alert("Invalid JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAll() {
+      if (!confirm("Clear all scheduled PTO/Sick/Unpaid entries and reset settings?")) return;
+      state = structuredClone(defaultState);
+      saveState();
+      syncSettingsInputs();
+    }
+
+    document.getElementById("entry-type").addEventListener("change", updatePreview);
+    document.getElementById("entry-hours").addEventListener("input", updatePreview);
+
+    function renderAll() {
+      renderBalances();
+      renderBanner();
+      renderCalendar();
+      renderDay();
+      renderUpcoming();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
