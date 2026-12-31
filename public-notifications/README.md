@@ -1,4 +1,4 @@
-# Account-free notifications — development stages 7A and 7B
+# Account-free notifications — development stages 7A, 7B and 7C
 
 This is an isolated, **not deployed** candidate for the future notification
 service. It does not connect to the private pilot or the calendar UI. There is
@@ -120,11 +120,18 @@ Official references:
 - https://www.rfc-editor.org/rfc/rfc8291
 - https://www.rfc-editor.org/rfc/rfc8292
 
+## Stage 7C: isolated presentation review
+
+See [client/README.md](client/README.md) for the localhost-only calendar review,
+privacy choices, notification wording, local click routing and tests. It does
+not connect a service, submit schedules or change the private pilot.
+
 ## Release gates still open
 
-- Build the opt-in interface, service-worker proof handoff, safe storage
-  lifecycle, reminder reconciliation, offline handling, generic notification
-  display and native calendar fallback. Do not expose the pilot key.
+- Connect the opt-in enrollment interface, authenticated proof confirmation,
+  safe storage lifecycle, accepted-schedule reconciliation, offline handling
+  and verified cancellation. The isolated presentation review is not a live
+  enrollment client. Do not expose the pilot key.
 - Turnstile is bot screening, not an eligibility system. For coworkers-only
   availability add an invite/eligibility gate before opening enrollment.
   Add edge abuse controls before any public activation: unauthenticated
