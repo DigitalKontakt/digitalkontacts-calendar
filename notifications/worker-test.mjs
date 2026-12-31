@@ -50,3 +50,44 @@ try{
  assert.equal(networkCount,2);assert.ok(sqlSeen.every(s=>!s.includes("reminders")));
  console.log("PASS: authenticated one-device server test, atomic cooldown, subscription expiry, no scheduled reminder writes");
 }finally{globalThis.fetch=origFetch}
+
+const scheduledId="pilot-scheduled-test",testJobs=new Map();let scheduledSends=0;
+const testKey=(deviceId,id)=>deviceId+"|"+id;
+const scheduledEnv={PILOT_KEY:"synthetic-test-key-not-a-real-secret",DB:{prepare(sql){let a=[];return {
+ bind(...args){a=args;return this},
+ async first(){
+  if(sql.startsWith("SELECT id,endpoint"))return testDevice;
+  if(sql.startsWith("SELECT private_jwk"))return {private_jwk:JSON.stringify(jwk)};
+  if(sql.startsWith("SELECT due_at"))return testJobs.get(testKey(a[0],a[1]))||null;
+  if(sql.startsWith("SELECT endpoint,p256dh"))return testDevice;
+  if(sql.startsWith("SELECT id FROM reminders")){const j=testJobs.get(testKey(a[0],a[1]));return j&&j.lease_until===a[2]?j:null}
+  throw Error("Unexpected SELECT "+sql);
+ },
+ async all(){if(sql.startsWith("SELECT device_id,id,due_at"))return {results:[...testJobs.values()].filter(j=>j.next_attempt_at<=a[0]&&j.lease_until<=a[1]).slice(0,3)};throw Error("Unexpected all "+sql)},
+ async run(){
+  if(sql.startsWith("CREATE TABLE"))return {};
+  if(sql.startsWith("INSERT INTO reminders")&&sql.includes("DO NOTHING")){const k=testKey(a[0],a[1]);if(testJobs.has(k))return {meta:{changes:0}};testJobs.set(k,{device_id:a[0],id:a[1],due_at:a[2],next_attempt_at:a[3],attempt_count:0,lease_until:0});return {meta:{changes:1}}}
+  if(sql.startsWith("DELETE FROM reminders WHERE (due_at")){for(const [k,j] of testJobs)if((j.due_at<a[0]||(j.id===a[1]&&j.due_at<a[2]))&&j.lease_until<a[3])testJobs.delete(k);return {}}
+  if(sql.startsWith("UPDATE reminders SET lease_until")){const j=testJobs.get(testKey(a[1],a[2]));if(!j||j.due_at!==a[3]||j.lease_until>a[4]||j.next_attempt_at>a[5])return {meta:{changes:0}};j.lease_until=a[0];return {meta:{changes:1}}}
+  if(sql.startsWith("DELETE FROM reminders WHERE device_id=? AND id=?")){const k=testKey(a[0],a[1]);const j=testJobs.get(k);if(j&&(a.length===2||j.lease_until===a[2]))testJobs.delete(k);return {}}
+  throw Error("Unexpected write "+sql)
+ }
+}}}};
+const scheduledReq=(path,token=testToken,body={})=>new Request("https://worker.example"+path,{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(body)});
+const tick=async()=>{let work;await worker.scheduled({},scheduledEnv,{waitUntil(p){work=p}});await work};
+globalThis.fetch=async(url,opts)=>{assert.equal(url,testDevice.endpoint);assert.equal(opts.headers.TTL,"300");scheduledSends++;return new Response(null,{status:201})};
+try{
+ assert.equal((await worker.fetch(scheduledReq("/v1/test/schedule",null),scheduledEnv)).status,401);
+ const first=await worker.fetch(scheduledReq("/v1/test/schedule"),scheduledEnv);assert.equal(first.status,200);const data=await first.json();assert.ok(data.due>=Date.now()+119000&&data.due<=Date.now()+120000);assert.equal(testJobs.size,1);
+ const repeat=await (await worker.fetch(scheduledReq("/v1/test/schedule"),scheduledEnv)).json();assert.equal(repeat.due,data.due);assert.equal(testJobs.size,1);
+ await tick();assert.equal(scheduledSends,0);
+ assert.equal((await worker.fetch(scheduledReq("/v1/schedule",testToken,{jobs:[{id:scheduledId,due:Date.now()+180000}]}),scheduledEnv)).status,400);
+ assert.equal((await worker.fetch(scheduledReq("/v1/test/cancel"),scheduledEnv)).status,200);assert.equal(testJobs.size,0);
+ await tick();assert.equal(scheduledSends,0);
+ await worker.fetch(scheduledReq("/v1/test/schedule"),scheduledEnv);
+ const job=testJobs.get(testKey(testDevice.id,scheduledId));job.due_at=job.next_attempt_at=Date.now()-1000;
+ await tick();assert.equal(scheduledSends,1);assert.equal(testJobs.size,0);
+ await tick();assert.equal(scheduledSends,1);
+ await worker.fetch(scheduledReq("/v1/test/schedule"),scheduledEnv);const stale=testJobs.get(testKey(testDevice.id,scheduledId));stale.due_at=stale.next_attempt_at=Date.now()-700000;await tick();assert.equal(scheduledSends,1);assert.equal(testJobs.size,0);
+ console.log("PASS: authorized scheduled test, deduplication, future due time, cancellation, due dispatch, test expiry and reserved ID");
+}finally{globalThis.fetch=origFetch}
