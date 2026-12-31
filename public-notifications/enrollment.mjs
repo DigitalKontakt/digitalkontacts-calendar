@@ -1,4 +1,5 @@
 // Staged account-free enrollment only. No dispatch, cron, or live configuration.
+import {pushEndpoint} from './endpoint.mjs';
 const enc = new TextEncoder();
 const MAX_BODY = 8192;
 const DAY = 86400000;
@@ -21,10 +22,7 @@ function normalizeSubscription(s) {
   if (!exactKeys(s, ["endpoint", "keys"]) || !exactKeys(s.keys, ["p256dh", "auth"]) ||
       typeof s.endpoint !== "string" || s.endpoint.length > 2048 ||
       !canonical(s.keys.p256dh, 65) || !canonical(s.keys.auth, 16)) throw Error("Invalid subscription");
-  const url = new URL(s.endpoint), host = url.hostname;
-  if (url.protocol !== "https:" || url.username || url.password || url.port || url.hash || url.pathname === "/" ||
-      !(host === "web.push.apple.com" || host.endsWith(".push.apple.com") ||
-        host === "fcm.googleapis.com" || host === "updates.push.services.mozilla.com")) throw Error("Unsupported endpoint");
+  const url = pushEndpoint(s.endpoint);
   return {endpoint: url.href, keys: {p256dh: s.keys.p256dh, auth: s.keys.auth}};
 }
 // Shared browser/server contract: supply the digest as Turnstile cData, never the raw token.
@@ -134,4 +132,5 @@ const worker = {
     } catch { return reply(503, {error: "Enrollment temporarily unavailable"}); }
   }
 };
+export { canonical, decode, encode, digest, exactKeys, configuredOrigin, json, readBody, bearer };
 export default worker;

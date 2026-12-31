@@ -1,101 +1,141 @@
-# Account-free notification enrollment — development stage 7A
+# Account-free notifications — development stages 7A and 7B
 
-This is an isolated, **non-deployed** enrollment prototype for a future separate
-notification service. It does not send push messages, schedule reminders, change
-the calendar UI, or connect to the existing private pilot. There is intentionally
-no Wrangler deployment configuration, no cron and no real service URL here.
-Never apply this schema to the private pilot database.
+This is an isolated, **not deployed** candidate for the future notification
+service. It does not connect to the private pilot or the calendar UI. There is
+intentionally no Wrangler configuration, Cron Trigger, real service URL, or
+real key here. Never apply these schemas to the existing pilot database.
+Use Node 24+ to run `node enrollment-test.mjs` and `node delivery-test.mjs`.
+The tests use actual in-memory SQLite, simulated Turnstile and simulated push
+providers. No paid service, real device, or network call is required.
 
-## Consent and authorization contract
+## Architecture and consent
 
-1. User opens Notifications, opts in, grants permission in their own browser,
-   and creates a Web Push subscription using the new service's own VAPID key.
-2. Browser generates a 32-byte random base64url credential and stores it only
-   on the device before enrollment so a lost response can be recovered.
-3. Browser calculates the binding (exported `enrollmentBinding` helper) from
-   its credential and normalized subscription. Render an owner-configured
-   free Turnstile widget with action `dk_enroll` and cData set to that binding.
-   Do not put the raw credential, calendar data, or subscription in cData.
-4. Send the one-use challenge and subscription over HTTPS, with the credential
-   in the Authorization header. The Worker requires the configured page origin
-   and validates the challenge with Siteverify, including hostname, action,
-   and binding. Origin filtering alone provides no authentication.
-5. A successful registration stores only a credential hash, push routing and
-   encryption information, random device ID and quota receipt. A device cannot
-   replace another device using the same endpoint or credential. If the
-   response is lost, query status using the existing credential; do not create
-   a different credential. Subscription renewal is intentionally not yet
-   implemented. If the credential is lost, support/offboarding is required.
-6. Opt out by issuing disable with the credential. The server clears the active
-   subscription and credential, even when new enrollment is closed; the client
-   should then unsubscribe locally. A short-lived anonymous receipt remains
-   for replay and quota enforcement (purged on a later registration after 24h).
-   Never claim removal succeeded before receiving confirmation.
+1. The browser requests permission on explicit user interaction and subscribes
+   using a separate service's VAPID public key; iOS requires an installed
+   eligible home-screen web app. Generate and save a cryptographically random
+   32-byte base64url credential before the first enrollment.
+2. Turnstile's free widget uses action `dk_enroll` and cData calculated by
+   `enrollmentBinding(token,subscription)` (in enrollment.mjs). The browser
+   submits the challenge and subscription with its credential over HTTPS.
+   The backend validates the hostname, action and binding with Siteverify.
+   Only a credential hash, push routing/encryption data, a random device ID
+   and a hashed quota/replay receipt are stored. Origin filtering is not auth.
+3. A registered device requests possession verification. The server sends an
+   encrypted Web Push containing a fresh random proof, stores only its hash,
+   and never returns the proof in the HTTP response. The client service worker
+   must display a generic user-visible verification notification when receiving
+   the push and pass the proof only to the same-origin authenticated device
+   session (no URL query string, log, or third-party disclosure). The client
+   submits the proof with its existing credential. It expires after five
+   minutes and is single-use. No reminder jobs or ordinary delivery to an
+   unverified device.
+4. Only a verified device can submit a full schedule of opaque random reminder
+   IDs and UTC timestamps. No titles, notes, balances, calendar entries,
+   contacts or personal identifiers leave the calendar UI. A monotonic
+   revision allows clients to detect stale writes and reconcile; no automatic
+   retry of a stale revision from an older view. The UI needs to display
+   which jobs were accepted; close-to-due or missed new jobs are not queued.
+5. Worker claims one due job per scheduled invocation, reserves an attempt
+   within a rolling quota, rechecks its lease and sends encrypted generic
+   payloads. The service worker should render generic text and use stable
+   per-reminder notification tags for duplicate mitigation. Provider acceptance
+   is not a delivery receipt. A crash or network failure after acceptance can
+   still cause a retry/duplicate; an in-flight send cannot be recalled.
+6. Disabling registration does not prevent opt-out. A delivery pause still
+   permits empty-schedule cancellation and device removal. Confirm server
+   removal before locally unsubscribing; after removal, queued jobs and
+   verification state are removed atomically by the D1 trigger. A short
+   pseudonymous enrollment receipt remains for the rolling quota. Provider
+   404/410 revokes the exact matching subscription. Renewal is deliberately
+   not supported yet: revoke first, then re-enroll and verify. If the browser
+   loses the device token, an owner-supported deletion path is still needed.
 
-## Staged API
+## API (staged only)
 
-All requests must originate at the exact configured HTTPS origin; JSON POSTs
-require an Authorization header containing Bearer followed by the credential.
-Only the following routes exist:
+Use `worker.mjs` as the future entry point. All calls require the exact
+configured HTTPS page Origin. All POSTs use JSON and an Authorization
+header containing Bearer followed by the per-device credential.
 
 | Method / path | Request | Response |
 | --- | --- | --- |
 | GET /v2/key | none | public VAPID key and Turnstile action if enrollment is open |
-| POST /v2/register | challenge, subscription with endpoint and keys (p256dh, auth) | 201 registered, deliveryAvailable false |
-| POST /v2/device | empty JSON object | current registration status (own credential only) |
-| POST /v2/disable | empty JSON object | idempotent removal |
- 
-Registration is closed by default. The future separate service will require an
-explicit `PUBLIC_ENROLLMENT_ENABLED=true`, the exact `PUBLIC_SITE_ORIGIN`,
-`VAPID_PUBLIC_KEY`, a separate D1 `DB` binding and `TURNSTILE_SECRET` set in
-Cloudflare Secrets. Do not commit or share the secret. The public VAPID key is
-not a secret; a real deployment must verify it matches a separate private
-signing key. Neither provisioning nor activation is approved by this commit.
+| POST /v2/register | challenge, subscription with endpoint and keys (p256dh, auth) | 201; registered, deliveryAvailable false |
+| POST /v2/device | empty object | registered, verified, deliveryAvailable, revision |
+| POST /v2/proof/start | empty object | 202 verificationRequested, or 200 already verified |
+| POST /v2/proof/confirm | proof | 200 verified |
+| POST /v2/schedule | revision, jobs (array of id, due) | revision and accepted jobs (id, due, state) |
+| POST /v2/disable | empty object | idempotent removal |
 
-## Free-tier guardrails and testing
+A 409 schedule response requires loading current status and reconciling the
+local state, not blindly resubmitting an old schedule. A 429 indicates a trial
+quota or cooldown; tell the user to retry later and keep local calendar alerts
+available. A 503 is temporary/unconfigured; do not falsely report success.
 
-- 20 active devices, 20 successful enrollments in a rolling 24-hour period.
-  Revocation does not refund that daily allowance. Atomic SQLite mutation
-  prevents races and the receipt fence prevents challenge replay even after
-  opt-out. The limits are trial limits, not a promise of unlimited users.
-- Bounded JSON input, valid P-256 keys, canonical credential encoding and
-  push provider hostname allowlist. Only the fixed Turnstile verification
-  endpoint is contacted; no registered push endpoint is contacted yet.
-- No raw token, raw challenge, calendar title, notes, balance or IP address
-  is written to the database or app logs. Push routing data is sensitive.
-- No paid services. Turnstile Free supports up to 20 widgets and unlimited
-  challenges; Workers Free has a shared 100,000 daily request quota and D1
-  Free has daily quotas of 5 million rows read and 100,000 written. Verify
-  account headroom before provisioning. Free-plan exhaustion can interrupt
-  service; never upgrade automatically. App-level caps cannot prevent an
-  attacker from consuming the account's incoming-request quota.
-- Run `node enrollment-test.mjs` with Node 24+ in this directory.
-  Tests use real in-memory SQLite and mocked Siteverify only; no Cloudflare
-  resource, notification, network request, or production data is used.
+## Configuration — no activation authorized
 
-Official documentation:
+The future **separate development** service will require its own DB binding:
+apply `schema.sql` then `delivery.sql` to a new D1 database, not the current
+pilot. Set `PUBLIC_SITE_ORIGIN` (exact HTTPS origin), public
+`VAPID_PUBLIC_KEY`, and distinct `VAPID_PRIVATE_JWK` and
+`TURNSTILE_SECRET` in Cloudflare Secrets. Never commit real credentials.
+The service verifies the VAPID private/public pairing by signing and verifying
+a test message. Enrollment and delivery are gated independently by
+`PUBLIC_ENROLLMENT_ENABLED=true` and `PUBLIC_DELIVERY_ENABLED=true`.
+Both are off by default; never add/enable a trigger or publish this code
+without the owner's approval and completion of live trial gates.
+
+## Conservative trial limits
+
+- 20 active devices and 20 successful enrollments per rolling 24 hours.
+- 20 reminders per device, up to 30 days ahead; new jobs at least 30 seconds
+  ahead. Existing unchanged jobs preserve their state. UI must disclose
+  the rolling horizon: distant events stay local until resynced.
+- At most 30 nonempty schedule updates per device per 24-hour window,
+  at least five seconds apart; empty cancellation is exempt. Identical
+  already-empty cancellation is a no-op.
+- At most 120 reserved outbound attempts per rolling 24 hours globally;
+  8 per endpoint, of which at most 2 are possession proofs. Retries and failed
+  provider calls count. Endpoint hashes remain in short-lived budget receipts
+  even after opt-out. Registration and quotas are serialized in SQLite.
+- At most three reminder attempts, bounded backoff (1–2 minutes for
+  transient errors, five minutes on HTTP 429), one job per invocation and
+  a 24-hour overdue cutoff. Exhausted daily allowance postpones a job by an
+  hour; delivery may be delayed or missed. Expired leases are reclaimable.
+- Receipt cleanup runs on a later successful insertion, not a separate
+  configured trigger. DB backup/retention and stale device removal still
+  need explicit operator policy; hashes are pseudonymous, not anonymous.
+
+Workers Free currently has shared 100,000 requests/day and 10 ms CPU time
+per invocation, and D1 Free includes shared 5 million daily rows read and
+100,000 written. These caps are not a guarantee against exhaustion of shared
+account quotas. Inspect dashboard usage and verify actual CPU and subrequests
+on a separate trial before activation. Never upgrade automatically.
+Turnstile Free supports up to 20 widgets and unlimited challenges.
+Official references:
 - https://developers.cloudflare.com/turnstile/plans/
 - https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
 - https://developers.cloudflare.com/workers/platform/limits/
 - https://developers.cloudflare.com/d1/platform/pricing/
+- https://developers.cloudflare.com/d1/sql-api/sql-statements/
+- https://www.rfc-editor.org/rfc/rfc8291
+- https://www.rfc-editor.org/rfc/rfc8292
 
-## Remaining release gates
+## Release gates still open
 
-This is **not an authorization system for coworkers**: a human with the public
-page can pass Turnstile and consume the trial cap. If the service must remain
-coworker-only, implement invitation/eligibility separately before registration
-opens. A challenge verifies anti-bot signals, not possession of a particular
-push subscription. Before any relay is enabled, validate subscription
-possession, enforce subscription renewal with the device credential, use
-strict provider-specific endpoint rules, add edge abuse controls and a bounded
-verification/send budget, and test against real providers.
-
-Next stages: implement isolated schedule and send routes with per-device and
-global quotas, retry/lease and cancellation behavior, separate VAPID key
-handling and privacy/retention safeguards; add a feature-gated notification UI
-and retry/offboarding UX; test in a separate development deployment with
-synthetic data on iPhone, Android and desktop. Account-wide free-tier abuse
-and CPU limits must be measured. Native calendar alerts stay available as the
-fallback. Do not enable public registration or add any triggers without owner
-approval. Keep the existing private pilot, main branch and recovery branch
-untouched. No merge or production deployment is authorized.
+- Build the opt-in interface, service-worker proof handoff, safe storage
+  lifecycle, reminder reconciliation, offline handling, generic notification
+  display and native calendar fallback. Do not expose the pilot key.
+- Turnstile is bot screening, not an eligibility system. For coworkers-only
+  availability add an invite/eligibility gate before opening enrollment.
+  Add edge abuse controls before any public activation: unauthenticated
+  requests can exhaust shared Worker/D1 quotas, including Siteverify traffic.
+- Verify real provider paths for iOS, Chrome/Android and Firefox, real VAPID
+  configuration, browser permission/install behavior, and D1 transactions,
+  concurrent sends, cancellations, rate quotas and Free-plan CPU usage
+  in a separately approved development trial. The strict provider allowlist
+  intentionally accepts just web.push.apple.com, FCM /fcm/send/ and Mozilla
+  /wpush/v2/ path formats; other providers/paths must be separately validated.
+- Add subscription renewal, stale registration/offboarding, credential-loss
+  handling, privacy notice and a manual purge/incident runbook. No automatic
+  reminders are available in the public calendar today. No production
+  deployment, merge into main, or Cron Trigger is authorized.
