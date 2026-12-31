@@ -25,3 +25,6 @@ Run node core-test.cjs for core assertions (Node 22+). Manual browser checks com
 2. Review the draft pull request and test the migration before release.
 3. Review on a phone and desktop; test restore with a real backup copy, verify exports in Apple/Google/Outlook calendars, and inspect GitHub Pages deployment configuration.
 4. No merge or live publication without Kenny's express approval.
+
+## Release safety
+See [rollback runbook](ROLLBACK.md) for the verified original recovery point, user backup instructions, deployment approval gate, and post-rollback data reconciliation. See [changelog](CHANGELOG.md) for version history. The recovery branch is intentionally unchanged.
