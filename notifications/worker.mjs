@@ -98,7 +98,13 @@ async function dispatch(env) {
     if(!active)continue;
     let status=0;try{status=await send(row,keyInfo,r.id===SCHEDULED_TEST_ID?"scheduled-test":"reminder",r.id)}catch{}
     if(status===404||status===410){
-      await env.DB.batch([env.DB.prepare("DELETE FROM reminders WHERE device_id=?").bind(r.device_id),env.DB.prepare("DELETE FROM devices WHERE id=? AND endpoint=?").bind(r.device_id,row.endpoint)]);continue;
+      // Only remove the exact expired subscription; a concurrent renewal may
+      // already have replaced its endpoint or encryption keys. D1 cascades
+      // the delete to reminders only when the device row actually matches.
+      await env.DB.prepare("DELETE FROM devices WHERE id=? AND endpoint=? AND p256dh=? AND auth=?").bind(r.device_id,row.endpoint,row.p256dh,row.auth).run();
+      // If the subscription was renewed during delivery, release this job
+      // for the new subscription without touching an edited/cancelled job.
+      await env.DB.prepare("UPDATE reminders SET lease_until=0 WHERE device_id=? AND id=? AND lease_until=?").bind(r.device_id,r.id,lease).run();continue;
     }
     if((status>=200&&status<300)||r.attempt_count>=4||(status>=400&&status<500&&status!==429)){
       await env.DB.prepare("DELETE FROM reminders WHERE device_id=? AND id=? AND lease_until=?").bind(r.device_id,r.id,lease).run();
@@ -166,15 +172,14 @@ const worker={
       }
       if(url.pathname==="/v1/schedule"){
         const t=now(),jobs=data.jobs;
-        if(!Array.isArray(jobs)||jobs.length>60||jobs.some(j=>!j||typeof j.id!=="string"||j.id===SCHEDULED_TEST_ID||!/^[A-Za-z0-9_-]{1,100}$/.test(j.id)||!Number.isSafeInteger(j.due)||j.due<t-86400000||j.due>t+366*86400000)||new Set(jobs.map(j=>j.id)).size!==jobs.length)return reply(400,{error:"Invalid reminder schedule"});
-        // A full replacement is atomic. Identical pending rows keep retry state.
-        const ops=[env.DB.prepare("DELETE FROM reminders WHERE device_id=? AND id<>? AND id NOT IN (SELECT value FROM json_each(?))").bind(d.id,SCHEDULED_TEST_ID,JSON.stringify(jobs.map(j=>j.id)))];
-        for(const j of jobs){
-          // Preserve identical near-due/overdue pending rows, including retry state.
-          // Never recreate already dispatched jobs or accidentally change their due time.
-          if(j.due<=t+10000)ops.push(env.DB.prepare("DELETE FROM reminders WHERE device_id=? AND id=? AND due_at<>?").bind(d.id,j.id,j.due));
-          else ops.push(env.DB.prepare("INSERT INTO reminders(device_id,id,due_at,next_attempt_at) VALUES (?,?,?,?) ON CONFLICT(device_id,id) DO UPDATE SET due_at=excluded.due_at,next_attempt_at=excluded.next_attempt_at,attempt_count=0,lease_until=0 WHERE reminders.due_at<>excluded.due_at").bind(d.id,j.id,j.due,j.due));
-        }
+        if(!Array.isArray(jobs)||jobs.length>60||jobs.some(j=>!j||!validToken(j.id)||!Number.isSafeInteger(j.due)||j.due<t-86400000||j.due>t+366*86400000)||new Set(jobs.map(j=>j.id)).size!==jobs.length)return reply(400,{error:"Invalid reminder schedule"});
+        // A full replacement is atomic and uses just two set-based D1
+        // statements regardless of schedule size. Only opaque IDs are accepted.
+        const schedule=JSON.stringify(jobs.map(({id,due})=>({id,due})));
+        const ops=[
+          env.DB.prepare("DELETE FROM reminders WHERE device_id=? AND id<>? AND NOT EXISTS (SELECT 1 FROM json_each(?) AS j WHERE json_extract(j.value,'$.id')=reminders.id AND (json_extract(j.value,'$.due')=reminders.due_at OR json_extract(j.value,'$.due')>?))").bind(d.id,SCHEDULED_TEST_ID,schedule,t+10000),
+          env.DB.prepare("INSERT INTO reminders(device_id,id,due_at,next_attempt_at) SELECT ?,json_extract(value,'$.id'),json_extract(value,'$.due'),json_extract(value,'$.due') FROM json_each(?) WHERE json_extract(value,'$.due')>? ON CONFLICT(device_id,id) DO UPDATE SET due_at=excluded.due_at,next_attempt_at=excluded.next_attempt_at,attempt_count=0,lease_until=0 WHERE reminders.due_at<>excluded.due_at").bind(d.id,schedule,t+10000)
+        ];
         await env.DB.batch(ops);
         const pending=await env.DB.prepare("SELECT COUNT(*) AS count FROM reminders WHERE device_id=? AND id<>?").bind(d.id,SCHEDULED_TEST_ID).first();
         return reply(200,{ok:true,count:pending.count});
