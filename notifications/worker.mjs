@@ -73,8 +73,9 @@ async function vapid(endpointUrl,keyInfo) {
   const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,bytes(jwt));
   return "vapid t="+jwt+"."+b64(sig)+", k="+keyInfo.publicKey;
 }
-async function send(row,keyInfo,kind="reminder") {
-  const url=endpoint(row.endpoint),data=await encryptPush(row.p256dh,row.auth,JSON.stringify({kind}));
+async function send(row,keyInfo,kind="reminder",reminderId) {
+  const payload=kind==="reminder"&&validToken(reminderId)?{kind,id:reminderId}:{kind};
+  const url=endpoint(row.endpoint),data=await encryptPush(row.p256dh,row.auth,JSON.stringify(payload));
   const res=await fetch(url,{method:"POST",redirect:"error",headers:{Authorization:await vapid(url,keyInfo),TTL:kind==="scheduled-test"?"300":"3600",Urgency:"normal","Content-Type":"application/octet-stream","Content-Encoding":"aes128gcm"},body:data,signal:AbortSignal.timeout(10000)});
   const status=res.status;await res.body?.cancel();return status;
 }
@@ -95,7 +96,7 @@ async function dispatch(env) {
     // Check again before sending; edits and cancellation can remove the lease.
     const active=await env.DB.prepare("SELECT id FROM reminders WHERE device_id=? AND id=? AND lease_until=?").bind(r.device_id,r.id,lease).first();
     if(!active)continue;
-    let status=0;try{status=await send(row,keyInfo,r.id===SCHEDULED_TEST_ID?"scheduled-test":"reminder")}catch{}
+    let status=0;try{status=await send(row,keyInfo,r.id===SCHEDULED_TEST_ID?"scheduled-test":"reminder",r.id)}catch{}
     if(status===404||status===410){
       await env.DB.batch([env.DB.prepare("DELETE FROM reminders WHERE device_id=?").bind(r.device_id),env.DB.prepare("DELETE FROM devices WHERE id=? AND endpoint=?").bind(r.device_id,row.endpoint)]);continue;
     }
@@ -165,11 +166,18 @@ const worker={
       }
       if(url.pathname==="/v1/schedule"){
         const t=now(),jobs=data.jobs;
-        if(!Array.isArray(jobs)||jobs.length>60||jobs.some(j=>!j||typeof j.id!=="string"||j.id===SCHEDULED_TEST_ID||!/^[A-Za-z0-9_-]{1,100}$/.test(j.id)||!Number.isSafeInteger(j.due)||j.due<t+10000||j.due>t+366*86400000)||new Set(jobs.map(j=>j.id)).size!==jobs.length)return reply(400,{error:"Invalid reminder schedule"});
+        if(!Array.isArray(jobs)||jobs.length>60||jobs.some(j=>!j||typeof j.id!=="string"||j.id===SCHEDULED_TEST_ID||!/^[A-Za-z0-9_-]{1,100}$/.test(j.id)||!Number.isSafeInteger(j.due)||j.due<t-86400000||j.due>t+366*86400000)||new Set(jobs.map(j=>j.id)).size!==jobs.length)return reply(400,{error:"Invalid reminder schedule"});
         // A full replacement is atomic. Identical pending rows keep retry state.
         const ops=[env.DB.prepare("DELETE FROM reminders WHERE device_id=? AND id<>? AND id NOT IN (SELECT value FROM json_each(?))").bind(d.id,SCHEDULED_TEST_ID,JSON.stringify(jobs.map(j=>j.id)))];
-        for(const j of jobs)ops.push(env.DB.prepare("INSERT INTO reminders(device_id,id,due_at,next_attempt_at) VALUES (?,?,?,?) ON CONFLICT(device_id,id) DO UPDATE SET due_at=excluded.due_at,next_attempt_at=excluded.next_attempt_at,attempt_count=0,lease_until=0 WHERE reminders.due_at<>excluded.due_at").bind(d.id,j.id,j.due,j.due));
-        await env.DB.batch(ops);return reply(200,{ok:true,count:jobs.length});
+        for(const j of jobs){
+          // Preserve identical near-due/overdue pending rows, including retry state.
+          // Never recreate already dispatched jobs or accidentally change their due time.
+          if(j.due<=t+10000)ops.push(env.DB.prepare("DELETE FROM reminders WHERE device_id=? AND id=? AND due_at<>?").bind(d.id,j.id,j.due));
+          else ops.push(env.DB.prepare("INSERT INTO reminders(device_id,id,due_at,next_attempt_at) VALUES (?,?,?,?) ON CONFLICT(device_id,id) DO UPDATE SET due_at=excluded.due_at,next_attempt_at=excluded.next_attempt_at,attempt_count=0,lease_until=0 WHERE reminders.due_at<>excluded.due_at").bind(d.id,j.id,j.due,j.due));
+        }
+        await env.DB.batch(ops);
+        const pending=await env.DB.prepare("SELECT COUNT(*) AS count FROM reminders WHERE device_id=? AND id<>?").bind(d.id,SCHEDULED_TEST_ID).first();
+        return reply(200,{ok:true,count:pending.count});
       }
       if(url.pathname==="/v1/disable"){
         await env.DB.batch([env.DB.prepare("DELETE FROM reminders WHERE device_id=?").bind(d.id),env.DB.prepare("DELETE FROM devices WHERE id=?").bind(d.id)]);return reply(200,{ok:true});
