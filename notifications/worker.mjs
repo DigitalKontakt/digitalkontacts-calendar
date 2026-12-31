@@ -72,8 +72,8 @@ async function vapid(endpointUrl,keyInfo) {
   const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,bytes(jwt));
   return "vapid t="+jwt+"."+b64(sig)+", k="+keyInfo.publicKey;
 }
-async function send(row,keyInfo) {
-  const url=endpoint(row.endpoint),data=await encryptPush(row.p256dh,row.auth,JSON.stringify({kind:"reminder"}));
+async function send(row,keyInfo,kind="reminder") {
+  const url=endpoint(row.endpoint),data=await encryptPush(row.p256dh,row.auth,JSON.stringify({kind}));
   const res=await fetch(url,{method:"POST",redirect:"error",headers:{Authorization:await vapid(url,keyInfo),TTL:"3600",Urgency:"normal","Content-Type":"application/octet-stream","Content-Encoding":"aes128gcm"},body:data,signal:AbortSignal.timeout(10000)});
   const status=res.status;await res.body?.cancel();return status;
 }
@@ -137,6 +137,18 @@ const worker={
         return reply(200,{ok:true});
       }
       const d=await device(req,env);if(!d)return reply(401,{error:"Device not registered"});
+      if(url.pathname==="/v1/test"){
+        // A user-requested test is restricted to their authenticated device.
+        // Reuse the device activity timestamp as an atomic 60-second cooldown.
+        // No reminder row or scheduled invocation is created.
+        const t=now();
+        const claimed=await env.DB.prepare("UPDATE devices SET updated_at=? WHERE id=? AND updated_at<=?").bind(t,d.id,t-60000).run();
+        if(!claimed.meta.changes)return reply(429,{error:"Wait one minute between server tests"});
+        let status=0;try{status=await send(d,await keys(env),"test")}catch{}
+        if(status>=200&&status<300)return reply(200,{ok:true});
+        if(status===404||status===410)return reply(410,{error:"Push subscription expired"});
+        return reply(502,{error:"Push provider did not accept test",providerStatus:status});
+      }
       if(url.pathname==="/v1/schedule"){
         const t=now(),jobs=data.jobs;
         if(!Array.isArray(jobs)||jobs.length>60||jobs.some(j=>!j||typeof j.id!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(j.id)||!Number.isSafeInteger(j.due)||j.due<t+10000||j.due>t+366*86400000)||new Set(jobs.map(j=>j.id)).size!==jobs.length)return reply(400,{error:"Invalid reminder schedule"});
