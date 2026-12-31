@@ -3,10 +3,11 @@ self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
 self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
 self.addEventListener("push", event => {
   // No personal event data is required in push payloads.
+  let kind="reminder";try{if(event.data?.json()?.kind==="test")kind="test"}catch{}
   event.waitUntil(self.registration.showNotification("DigitalKontacts", {
-    body: "You have an upcoming calendar reminder. Open DigitalKontacts to review.",
+    body: kind==="test"?"Server test alert — your device received a real push notification.":"You have an upcoming calendar reminder. Open DigitalKontacts to review.",
     icon: new URL("icon.svg", self.registration.scope).href,
-    tag: "dk-reminder"
+    tag: kind==="test"?"dk-server-test":"dk-reminder"
   }));
 });
 self.addEventListener("notificationclick", event => {
