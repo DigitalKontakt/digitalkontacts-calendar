@@ -19,7 +19,7 @@ Keep the recovery branch pointing to the original commit. A branch is a movable 
 - [x] Confirm year isolation, carryover, denied-event exclusion, backup validation, corrupt-storage preservation and storage failure warnings.
 - [x] Confirm draft PR is separate from main.
 - [ ] Test actual iPhone, including event editing and planner; confirm desktop and Android behavior where available.
-- [ ] Import the review build's .ics into Apple Calendar and Google Calendar, check date, alarm lead and time zones, and check SMS handoff.
+- [ ] Import the review build's .ics into Apple Calendar and Google Calendar, check date, alarm lead and time zones, and check the push-notification replacement (SMS removed).
 - [ ] Test restoring a non-sensitive real-format backup on the private review site. Never use real coworker data in shared test environments.
 - [ ] Confirm GitHub Pages source branch and deployment activity before release.
 - [ ] Notify coworkers to download a JSON backup from their current app before upgrading.
@@ -54,4 +54,15 @@ Use rollback for a major regression (app cannot load, incorrect balance calculat
 
 ## Local validation
 
-Run `node core-test.cjs` from repository root with Node 22+. Tests use synthetic data in isolated VM contexts. Desktop interaction checks were performed in a cloud browser; native iPhone/calendar/SMS integrations and actual production deployment are not verified by these tests.
+Run `node core-test.cjs` from repository root with Node 22+. Tests use synthetic data in isolated VM contexts. Desktop interaction checks were performed in a cloud browser; native iPhone/calendar integrations and actual production deployment are not verified by these tests. Kenny separately confirmed the development iPhone push delivery, reschedule and cancellation flows.
+
+## Notification pilot release gate
+
+- [x] Kenny confirmed iPhone registration, real background push, calendar-event reminder, rescheduling and cancellation.
+- [x] Automated synthetic tests for offline cancellation, time calculations, backup compatibility, device isolation, retry timing, expired/renewed subscriptions and duplicate suppression after successful delivery.
+- [ ] Verify the latest hardened development Worker deploy and repeat one short locked-screen reminder on iPhone.
+- [ ] Verify offline edits/reconnection and a synthetic backup export/restore on a real device; test Android/desktop where available.
+- [ ] Verify the Cloudflare Free plan, quota dashboard and GitHub branch protection settings (availability depends on repository visibility and plan). No plan upgrade is authorized.
+- [ ] Address remaining best-effort push limits and design separate production authentication before any public rollout; receive explicit approval.
+
+Do not change main or production. The development Worker and D1 binding are isolated. For a development-only backend regression, revert the specific change on the development branch, verify deployment, and keep the schema intact. If delivery is unsafe, disable the existing development cron and verify that it is stopped. Never roll back a D1 database without examining the risk of replaying canceled or delivered reminders.
