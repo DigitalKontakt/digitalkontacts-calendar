@@ -16,6 +16,6 @@ navigator.userAgent='iPhone';run('refreshPush()');assert.match($('pushStatus').t
 navigator.standalone=true;run('refreshPush()');assert.equal($('testPush').disabled,false);
 Notification.permission='denied';run('refreshPush()');assert.equal($('enablePush').disabled,true);assert.equal($('testPush').disabled,true);
 window.isSecureContext=false;run('refreshPush()');assert.match($('pushStatus').textContent,/unavailable/);
-assert.ok(!html.includes('sms:'));assert.ok(!html.includes('daysms'));assert.match(html,/Scheduled delivery: not connected/);
+assert.ok(!html.includes('sms:'));assert.ok(!html.includes('daysms'));assert.match(html,/Scheduled delivery: calendar opt-in required/);
 console.log('PASS: permission gating, iPhone install gating, test notification request, unsupported context, SMS removed, backend status');
 })().catch(e=>{console.error(e);process.exitCode=1});
