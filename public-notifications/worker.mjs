@@ -2,7 +2,7 @@
 import enrollment, {canonical, encode, digest, exactKeys, configuredOrigin, json, readBody, bearer} from "./enrollment.mjs";
 import {deliveryKeys, pushEndpoint, sendPush} from "./web-push.mjs";
 const DAY=86400000, HOUR=3600000, LIMIT=20, HORIZON=30*DAY, MAX_ATTEMPTS=3;
-const ROUTES=new Set(["/v2/device","/v2/proof/start","/v2/proof/confirm","/v2/schedule"]);
+const ROUTES=new Set(["/v2/device","/v2/proof/start","/v2/proof/confirm","/v2/schedule","/v2/snapshot"]);
 const sql=(db,q,...args)=>db.prepare(q).bind(...args);
 const activeDevice=(db,hash)=>sql(db,`SELECT e.id,e.endpoint,e.p256dh,e.auth,e.token_hash,d.verified_at,d.revision
   FROM enrollment_devices e LEFT JOIN device_delivery d ON e.id=d.device_id WHERE e.token_hash=?`,hash).first();
@@ -152,6 +152,19 @@ const worker={
       if(route==="/v2/device"){
         if(!exactKeys(data,[]))return reply(400,{error:"Invalid request"});
         return reply(200,{registered:!!row,verified:!!row?.verified_at,deliveryAvailable:!!row?.verified_at&&!!await deliveryKeys(env),revision:row?.revision??0});
+      }
+      if(route==="/v2/snapshot"){
+        if(!exactKeys(data,[]))return reply(400,{error:"Invalid request"});
+        // One SQL snapshot binds revision and accepted jobs, including delivery
+        // state; a lost response or stale CAS can be reconciled without guessing.
+        const snapshot=await sql(env.DB,`SELECT d.verified_at,COALESCE(d.revision,0) AS revision,
+          (SELECT json_group_array(json_object('id',r.id,'due',r.due_at,'state',r.state))
+           FROM public_reminders r WHERE r.device_id=e.id) AS jobs
+          FROM enrollment_devices e LEFT JOIN device_delivery d ON e.id=d.device_id
+          WHERE e.token_hash=?`,await digest(token)).first();
+        return reply(200,{registered:!!snapshot,verified:!!snapshot?.verified_at,
+          deliveryAvailable:!!snapshot?.verified_at&&!!await deliveryKeys(env),revision:snapshot?.revision??0,
+          jobs:snapshot?JSON.parse(snapshot.jobs):[]});
       }
       if(!row)return reply(401,{error:"Device not registered"});
       // Cancellation remains available during a delivery pause.

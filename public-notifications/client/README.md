@@ -76,6 +76,12 @@ privacy persistence on a phone-sized viewport. It must be run with a working
 Chromium executable; the automated test environment lacked its browser
 binary. Real iPhone verification is still required.
 
+## Separate connected trial candidate
+
+Phase 7D adds a distinct HTTPS trial build and integrated controller. See
+[../TRIAL.md](../TRIAL.md) for details. The localhost review described here
+remains disconnected; no deployment is made.
+
 ## Remaining gates before connecting a real service
 
 This review deliberately does **not** implement live account-free enrollment

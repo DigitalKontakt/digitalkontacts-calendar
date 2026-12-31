@@ -1,12 +1,20 @@
-# Account-free notifications — development stages 7A, 7B and 7C
+# Account-free notifications — development stages 7A–7D
 
 This is an isolated, **not deployed** candidate for the future notification
-service. It does not connect to the private pilot or the calendar UI. There is
-intentionally no Wrangler configuration, Cron Trigger, real service URL, or
-real key here. Never apply these schemas to the existing pilot database.
+service. It does not connect to the private pilot or the live calendar.
+There is intentionally no active Wrangler configuration, Cron Trigger, real
+service URL, or real key here. Never apply these schemas to the existing pilot database.
 Use Node 24+ to run `node enrollment-test.mjs` and `node delivery-test.mjs`.
 The tests use actual in-memory SQLite, simulated Turnstile and simulated push
 providers. No paid service, real device, or network call is required.
+
+## Stage 7D
+
+See [TRIAL.md](TRIAL.md) for the connected client/Worker candidate, separate
+origin challenge, safe setup, simulator tests and remaining activation gates.
+The original local-only review still works independently. The Wrangler example
+is deliberately incomplete and not an active configuration. No live service
+has been connected.
 
 ## Architecture and consent
 
@@ -17,7 +25,7 @@ providers. No paid service, real device, or network call is required.
 2. Turnstile's free widget uses action `dk_enroll` and cData calculated by
    `enrollmentBinding(token,subscription)` (in enrollment.mjs). The browser
    submits the challenge and subscription with its credential over HTTPS.
-   The backend validates the hostname, action and binding with Siteverify.
+   The backend validates the separate API hostname, action and binding with Siteverify.
    Only a credential hash, push routing/encryption data, a random device ID
    and a hashed quota/replay receipt are stored. Origin filtering is not auth.
 3. A registered device requests possession verification. The server sends an
@@ -61,6 +69,8 @@ header containing Bearer followed by the per-device credential.
 | GET /v2/key | none | public VAPID key and Turnstile action if enrollment is open |
 | POST /v2/register | challenge, subscription with endpoint and keys (p256dh, auth) | 201; registered, deliveryAvailable false |
 | POST /v2/device | empty object | registered, verified, deliveryAvailable, revision |
+| POST /v2/snapshot | empty object | registration/verification status, revision and accepted jobs |
+| GET /v2/challenge | none | isolated Turnstile iframe (when enrollment open) |
 | POST /v2/proof/start | empty object | 202 verificationRequested, or 200 already verified |
 | POST /v2/proof/confirm | proof | 200 verified |
 | POST /v2/schedule | revision, jobs (array of id, due) | revision and accepted jobs (id, due, state) |
@@ -75,7 +85,8 @@ available. A 503 is temporary/unconfigured; do not falsely report success.
 
 The future **separate development** service will require its own DB binding:
 apply `schema.sql` then `delivery.sql` to a new D1 database, not the current
-pilot. Set `PUBLIC_SITE_ORIGIN` (exact HTTPS origin), public
+pilot. Set `PUBLIC_SITE_ORIGIN` and `PUBLIC_API_ORIGIN` (distinct exact HTTPS origins),
+`TURNSTILE_SITE_KEY`, public
 `VAPID_PUBLIC_KEY`, and distinct `VAPID_PRIVATE_JWK` and
 `TURNSTILE_SECRET` in Cloudflare Secrets. Never commit real credentials.
 The service verifies the VAPID private/public pairing by signing and verifying
@@ -128,10 +139,9 @@ not connect a service, submit schedules or change the private pilot.
 
 ## Release gates still open
 
-- Connect the opt-in enrollment interface, authenticated proof confirmation,
-  safe storage lifecycle, accepted-schedule reconciliation, offline handling
-  and verified cancellation. The isolated presentation review is not a live
-  enrollment client. Do not expose the pilot key.
+- Verify the staged opt-in interface, proof confirmation, accepted-schedule
+  reconciliation, offline handling and cancellation in a real separate trial.
+  The original local-only review remains disconnected. Do not expose the pilot key.
 - Turnstile is bot screening, not an eligibility system. For coworkers-only
   availability add an invite/eligibility gate before opening enrollment.
   Add edge abuse controls before any public activation: unauthenticated

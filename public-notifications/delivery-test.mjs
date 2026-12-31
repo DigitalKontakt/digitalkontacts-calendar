@@ -93,8 +93,12 @@ try{
   await request("/v2/proof/start",2);
   assert.equal((await request("/v2/proof/confirm",2,{proof:sent.at(-1).payload.proof})).status,200);
   assert.equal((await schedule(1,0,[{id:t(24),due:future(),title:"private"}])).status,400);
+  assert.deepEqual((await response("/v2/snapshot",1)).data,{registered:true,verified:true,deliveryAvailable:true,revision:0,jobs:[]});
+  assert.deepEqual((await response("/v2/snapshot",99)).data,{registered:false,verified:false,deliveryAvailable:false,revision:0,jobs:[]});
   const ids=[t(20),t(21)],jobs=ids.map(id=>({id,due:future()}));
   assert.equal((await schedule(1,0,jobs)).status,200);
+  const snap=(await response("/v2/snapshot",1)).data;
+  assert.equal(snap.revision,1);assert.deepEqual(snap.jobs.sort((a,b)=>a.id.localeCompare(b.id)),jobs.map(j=>({...j,state:"queued"})).sort((a,b)=>a.id.localeCompare(b.id)));
   assert.equal((await schedule(1,1,jobs)).status,429);unlock(1);
   assert.equal((await schedule(1,0,[])).status,409);
   assert.equal((await schedule(2,0,[jobs[0]])).status,200);

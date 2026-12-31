@@ -1,0 +1,25 @@
+# EXAMPLE ONLY — deliberately invalid placeholders; never deploy as-is.
+# This file is not Wrangler's default config and is not connected to Git builds.
+# Use a NEW development Worker and NEW D1, never the existing private pilot.
+name = "digitalkontacts-notifications-trial"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = false
+preview_urls = false
+
+[vars]
+PUBLIC_SITE_ORIGIN = "REPLACE_WITH_SEPARATE_HTTPS_CALENDAR_TRIAL_ORIGIN"
+PUBLIC_API_ORIGIN = "REPLACE_WITH_SEPARATE_HTTPS_WORKER_TRIAL_ORIGIN"
+TURNSTILE_SITE_KEY = "REPLACE_WITH_TRIAL_WIDGET_PUBLIC_SITE_KEY"
+VAPID_PUBLIC_KEY = "REPLACE_WITH_TRIAL_VAPID_PUBLIC_KEY"
+PUBLIC_ENROLLMENT_ENABLED = "false"
+PUBLIC_DELIVERY_ENABLED = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "digitalkontacts-reminders-trial"
+database_id = "REPLACE_WITH_NEW_TRIAL_D1_DATABASE_ID"
+
+# Secrets (do not put values here): TURNSTILE_SECRET, VAPID_PRIVATE_JWK.
+# No routes and no cron triggers. All network activation requires a later
+# explicit approval and verified Free-tier limits.

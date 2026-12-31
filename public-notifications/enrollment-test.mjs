@@ -16,7 +16,7 @@ const pair = await crypto.subtle.generateKey({name: "ECDH", namedCurve: "P-256"}
 const p256dh = enc(await crypto.subtle.exportKey("raw", pair.publicKey));
 const auth = enc(Buffer.alloc(16, 9));
 const sub = n => ({endpoint: "https://web.push.apple.com/device-"+n, keys: {p256dh, auth}});
-const env = {DB, PUBLIC_SITE_ORIGIN: origin, PUBLIC_ENROLLMENT_ENABLED: "true",
+const env = {DB, PUBLIC_SITE_ORIGIN: origin, PUBLIC_API_ORIGIN:"https://worker.example", TURNSTILE_SITE_KEY:"synthetic-site-key", PUBLIC_ENROLLMENT_ENABLED: "true",
   TURNSTILE_SECRET: "synthetic-test-only", VAPID_PUBLIC_KEY: p256dh};
 const make = (path, t, data={}, o=origin, method="POST") => new Request("https://worker.example"+path, {
   method, headers: {...(o?{Origin:o}:{}), ...(t?{Authorization:"Bearer "+t}:{}), "Content-Type":"application/json"},
@@ -40,12 +40,17 @@ globalThis.fetch = async (url, opts) => {
   return Response.json(proof.get(body.response) ?? {success:false});
 };
 async function register(n, t=token(n), s=sub(n), c="challenge-"+n, overrides={}) {
-  proof.set(c,{success:true, hostname:"calendar.example", action:"dk_enroll", cdata:await enrollmentBinding(t,s), ...overrides});
+  proof.set(c,{success:true, hostname:"worker.example", action:"dk_enroll", cdata:await enrollmentBinding(t,s), ...overrides});
   return request("/v2/register",t,{challenge:c,subscription:s});
 }
 try {
   const closed = {...env, PUBLIC_ENROLLMENT_ENABLED:"false"};
   assert.equal((await request("/v2/key",null,{},closed,origin,"GET")).status,503);
+  assert.equal((await request("/v2/key",null,{}, {...env,PUBLIC_API_ORIGIN:origin},origin,"GET")).status,503);
+  const frame=await request("/v2/challenge",null,{},env,null,"GET");
+  assert.equal(frame.status,200);assert.match(frame.headers.get("Content-Security-Policy"),/frame-ancestors https:\/\/calendar\.example/);
+  const markup=await frame.text();assert.match(markup,/synthetic-site-key/);assert.ok(!markup.includes(env.TURNSTILE_SECRET));
+  assert.equal((await request("/v2/challenge",null,{},closed,null,"GET")).status,503);
   assert.equal((await request("/v2/key",null,{},env,origin,"GET")).status,200);
   assert.equal((await request("/v2/key",null,{},env,null,"GET")).status,403);
   assert.equal((await request("/v2/register",token(1),{},env,"https://evil.example")).status,403);

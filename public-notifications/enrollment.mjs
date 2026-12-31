@@ -1,5 +1,6 @@
 // Staged account-free enrollment only. No dispatch, cron, or live configuration.
 import {pushEndpoint} from './endpoint.mjs';
+import {challengeConfig,challengePage} from './challenge.mjs';
 const enc = new TextEncoder();
 const MAX_BODY = 8192;
 const DAY = 86400000;
@@ -75,15 +76,22 @@ function bearer(req) {
 const worker = {
   async fetch(req, env) {
     const site = configuredOrigin(env);
+    const url = new URL(req.url);
+    const challenge=challengeConfig(env,url,site);
+    // An iframe navigation has no CORS Origin header. Its frame-ancestors
+    // policy and strict message origin constrain embedding; no data access.
+    if(url.pathname==="/v2/challenge"){
+      if(req.method!=="GET"||!challenge||env.PUBLIC_ENROLLMENT_ENABLED!=="true")return json(503,{error:"Verification unavailable"});
+      return challengePage(challenge);
+    }
     // Fail closed even for non-browser requests. Origin is NOT authentication;
     // the challenge and the device credential are required independently.
     if (!site || req.headers.get("Origin") !== site.origin) return json(403, {error: "Origin not allowed"});
     const reply = (status, value) => json(status, value, site.origin);
-    const url = new URL(req.url);
     const routes = new Set(["/v2/key", "/v2/register", "/v2/device", "/v2/disable"]);
     if (!routes.has(url.pathname)) return reply(404, {error: "Not found"});
     if (req.method === "OPTIONS") return reply(204, null);
-    const open = env.PUBLIC_ENROLLMENT_ENABLED === "true" && typeof env.TURNSTILE_SECRET === "string" &&
+    const open = !!challenge && env.PUBLIC_ENROLLMENT_ENABLED === "true" && typeof env.TURNSTILE_SECRET === "string" &&
       env.TURNSTILE_SECRET.length > 0 && canonical(env.VAPID_PUBLIC_KEY, 65) && decode(env.VAPID_PUBLIC_KEY)[0] === 4 && !!env.DB;
     if (url.pathname === "/v2/key" && req.method === "GET")
       return open ? reply(200, {publicKey: env.VAPID_PUBLIC_KEY, action: ACTION}) : reply(503, {error: "Enrollment unavailable"});
@@ -104,7 +112,7 @@ const worker = {
         binding = await enrollmentBinding(token, s);
       } catch { return reply(400, {error: "Invalid registration"}); }
       try {
-        if (!await verifyChallenge(env, data.challenge, site, binding)) return reply(403, {error: "Verification rejected"});
+        if (!await verifyChallenge(env, data.challenge, challenge.api, binding)) return reply(403, {error: "Verification rejected"});
         const t = Date.now(), proof = await digest(data.challenge);
         // One serialized SQLite write enforces unique credentials and endpoint,
         // a replay fence and both caps. Revocation does not refund the daily cap.

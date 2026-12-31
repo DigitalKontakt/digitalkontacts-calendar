@@ -5,6 +5,7 @@ export const isId=value=>typeof value==="string"&&/^[A-Za-z0-9_-]{43}$/.test(val
 const encode=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 export const randomSecret=()=>encode(crypto.getRandomValues(new Uint8Array(32)));
 const digest=async value=>encode(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
+export const opaqueId=(secret,eventId,due)=>digest(JSON.stringify([secret,eventId,due]));
 const labels={pto:"PTO",sick:"Sick leave",unpaid:"Unpaid time off",holiday:"Paid holiday",unpaid_holiday:"Unpaid holiday",school_holiday:"School holiday",family:"Family event",appointment:"Appointment",personal:"Personal event",overtime:"Overtime",shift:"Work shift"};
 function clean(value,max){return typeof value==="string"?value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g," ").replace(/\s+/g," ").trim().slice(0,max):"";}
 const validDate=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T12:00:00Z"))&&new Date(value+"T12:00:00Z").toISOString().slice(0,10)===value;
@@ -38,7 +39,7 @@ export async function scheduleCandidate(events,secret,mode,now=Date.now()){
  const selected=eligible.slice(0,20), records={}, jobs=[];
  // Include due in the hash so rescheduled events never display stale details.
  for(const record of selected){
-  const id=await digest(JSON.stringify([secret,record.eventId,record.due]));
+  const id=await opaqueId(secret,record.eventId,record.due);
   jobs.push({id,due:record.due});records[id]=record;
  }
  return {jobs,records,omitted:outside+Math.max(0,eligible.length-20),tooSoon,recent:recent.length};
