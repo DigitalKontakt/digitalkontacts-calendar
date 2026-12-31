@@ -33,3 +33,20 @@ const pre=await worker.fetch(new Request('https://worker.example/v1/register',{m
 const denied=await worker.fetch(new Request('https://worker.example/',{headers:{Origin:'https://evil.example'}}),{});assert.equal(denied.status,403);
 const unconfigured=await worker.fetch(new Request('https://worker.example/v1/register',{method:'POST',body:'{}',headers:{'content-type':'application/json'}}),{});assert.equal(unconfigured.status,503);
 console.log('PASS: encrypted push round-trip, VAPID signature, strict endpoint validation, CORS, setup gating');
+
+const testToken=b64(crypto.getRandomValues(new Uint8Array(32)));
+const testDevice={id:"mock-device",endpoint:"https://web.push.apple.com/mock",p256dh:b64(pub),auth:b64(auth)};
+let lastActivity=0,networkCount=0,pushStatus=201;
+const sqlSeen=[];
+const testEnv={PILOT_KEY:"synthetic-test-key-not-a-real-secret",DB:{prepare(sql){sqlSeen.push(sql);let args=[];return {bind(...a){args=a;return this},async first(){if(sql.startsWith("SELECT id,endpoint"))return testDevice;if(sql.startsWith("SELECT private_jwk"))return {private_jwk:JSON.stringify(jwk)};throw Error("unexpected query")},async run(){if(sql.startsWith("CREATE TABLE"))return {};if(sql.startsWith("UPDATE devices SET updated_at")){if(lastActivity>args[2])return {meta:{changes:0}};lastActivity=args[0];return {meta:{changes:1}}}throw Error("unexpected write")}}}}};
+const origFetch=globalThis.fetch;
+globalThis.fetch=async (url,opts)=>{assert.equal(url,testDevice.endpoint);assert.equal(opts.method,"POST");assert.equal(opts.redirect,"error");assert.ok(opts.body instanceof Uint8Array);networkCount++;return new Response(null,{status:pushStatus})};
+const req=(authToken)=>new Request("https://worker.example/v1/test",{method:"POST",headers:{"Content-Type":"application/json",...(authToken?{Authorization:"Bearer "+authToken}:{})},body:"{}"});
+try{
+ const unauthorized=await worker.fetch(req(),testEnv);assert.equal(unauthorized.status,401);assert.equal(networkCount,0);
+ const accepted=await worker.fetch(req(testToken),testEnv);assert.equal(accepted.status,200);assert.equal((await accepted.json()).ok,true);assert.equal(networkCount,1);
+ const limited=await worker.fetch(req(testToken),testEnv);assert.equal(limited.status,429);assert.equal(networkCount,1);
+ lastActivity=0;pushStatus=410;const expired=await worker.fetch(req(testToken),testEnv);assert.equal(expired.status,410);
+ assert.equal(networkCount,2);assert.ok(sqlSeen.every(s=>!s.includes("reminders")));
+ console.log("PASS: authenticated one-device server test, atomic cooldown, subscription expiry, no scheduled reminder writes");
+}finally{globalThis.fetch=origFetch}
