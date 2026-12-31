@@ -1,4 +1,4 @@
-# DigitalKontacts 2.0 — Review build
+# DigitalKontacts 2.1 — Review build
 
 Open index.html in a full desktop browser (Chrome, Edge, Firefox or Safari). No packages, server, or login needed. For a mobile test, host the file on an isolated HTTPS test origin; iOS Files previews may not execute JavaScript.
 
@@ -15,10 +15,10 @@ Open index.html in a full desktop browser (Chrome, Edge, Firefox or Safari). No 
 Both files in the original GitHub repository were reviewed. Main at 3207cd90fec2e9c80c86de5b42697ccaf5752338 has not been changed. The upgrade is isolated on development/digitalkontacts-2. The GitHub Pages website has not been changed. A separate owner-private review site is available for browser testing.
 
 Fixed: cross-year deductions, unsafe HTML interpolation, tab visibility, missing edit/delete recovery, invalid backup structure, hardcoded export alarm and basic ICS escaping/DTSTAMP/end date/folding, storage warnings, and mobile-responsive layout.
-Added: weekly and repeating on/off schedule, annual override and carryover, discretionary approval statuses, date-range planner, family/personal/overtime/shift entries, report chart, theme preferences, searchable agenda, calendar export and SMS handoff.
+Added: weekly and repeating on/off schedule, annual override and carryover, discretionary approval statuses, date-range planner, family/personal/overtime/shift entries, report chart, theme preferences, searchable agenda, calendar export and device notification controls.
 
 ## Validation
-Run node core-test.cjs for core assertions (Node 22+). Manual browser checks completed for create/edit/delete/undo, year isolation, five-day plan, persistence, reports, safe rendering and dark/light appearance. The local automated Chromium binary was missing; real mobile viewport testing and native calendar/SMS import testing still require a device. test.cjs is an optional Playwright browser test (run from the project directory with Playwright and a compatible Chromium installed; set CHROMIUM_PATH if using a system browser). It was not completed in this environment.
+Run node core-test.cjs for core assertions (Node 22+). Manual browser checks completed for create/edit/delete/undo, year isolation, five-day plan, persistence, reports, safe rendering and dark/light appearance. The local automated Chromium binary was missing; real mobile viewport testing and native calendar and device notification testing still require a device. test.cjs is an optional Playwright browser test (run from the project directory with Playwright and a compatible Chromium installed; set CHROMIUM_PATH if using a system browser). It was not completed in this environment.
 
 ## Release checklist
 1. Work exclusively on development/digitalkontacts-2.
@@ -28,3 +28,8 @@ Run node core-test.cjs for core assertions (Node 22+). Manual browser checks com
 
 ## Release safety
 See [rollback runbook](ROLLBACK.md) for the verified original recovery point, user backup instructions, deployment approval gate, and post-rollback data reconciliation. See [changelog](CHANGELOG.md) for version history. The recovery branch is intentionally unchanged.
+
+## 2.1 notification review
+- SMS sharing is removed. Push notifications opens device permission and a test notification. On iOS, install the HTTPS site using Safari Add to Home Screen before requesting notifications. Backup/restore if the installed app uses separate browser storage.
+- The manifest and service worker provide installation and notification receipt. No notification server is configured: scheduled delivery while closed is not available, and no personal data is transmitted. Calendar alerts are the fallback. No paid service is enabled.
+- Run `node push-test.cjs` to verify permission gating and the notification request using simulated browser APIs; a physical device test remains required.
