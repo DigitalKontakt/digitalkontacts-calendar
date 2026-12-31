@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const html=fs.readFileSync(__dirname+'/index.html','utf8');const src=html.split('<script>')[1].split('</script>')[0].split('for(const [id,symbol,label] of pages)')[0];
 const storage=new Map(), fields=new Map();const legacy={settings:{ptoAllowance:160,sickAllowance:56,shiftHours:10,leadDays:7},entries:{'2026-12-30':[{id:'old',type:'pto',hours:80,note:'<img src=x>'}],'2027-01-04':[{id:'new',type:'pto',hours:10,note:'Trip'}]}};
 storage.set('digitalkontacts_multi_year_v2',JSON.stringify(legacy));
-const c=vm.createContext({console,TextEncoder,crypto:globalThis.crypto,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:id=>fields.get(id)},setTimeout,clearTimeout});vm.runInContext(src,c);const run=s=>vm.runInContext(s,c);
+const c=vm.createContext({console,TextEncoder,URLSearchParams,crypto:globalThis.crypto,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:id=>fields.get(id)},setTimeout,clearTimeout});vm.runInContext(src,c);const run=s=>vm.runInContext(s,c);
 assert.equal(run('totals(2026).remainPto'),80);assert.equal(run('totals(2027).remainPto'),150);assert.deepEqual(JSON.parse(storage.get('digitalkontacts_multi_year_v2')),legacy);assert.equal(JSON.parse(storage.get('digitalkontacts_worklife_v3')).entries['2026-12-30'][0].note,'<img src=x>');
 run('state.years[2027]={pto:200,sick:56,carry:10,sickCarry:0}');assert.equal(run('totals(2027).remainPto'),200);
 run('state.settings.pattern="rotation";state.settings.anchor="2027-01-04";state.settings.on=2;state.settings.off=2');assert.equal(run('work("2027-01-06")'),false);assert.equal(run('work("2027-01-08")'),true);assert.equal(run('work("2027-01-02")'),false);
@@ -15,7 +15,7 @@ const LEGACY_KEY='digitalkontacts_multi_year_v2', NEW_KEY='digitalkontacts_workl
 function boot(initial, {failRead=false,failWrite=false}={}){
   const data=new Map(Object.entries(initial));
   const nodes=new Map();
-  const ctx=vm.createContext({console,TextEncoder,crypto:globalThis.crypto,localStorage:{
+  const ctx=vm.createContext({console,TextEncoder,URLSearchParams,crypto:globalThis.crypto,localStorage:{
     getItem:k=>{if(failRead)throw Error('Storage unavailable');return data.get(k)??null},
     setItem:(k,v)=>{if(failWrite)throw Error('Storage full');data.set(k,v)}
   },document:{getElementById:id=>{if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)}},setTimeout,clearTimeout});
@@ -59,3 +59,8 @@ assert.equal(unavailable.run('blockSave'),true);
 unavailable.run('persist()');
 assert.equal(unavailable.data.get(LEGACY_KEY),original);
 console.log('PASS: rollback key isolation, v2-only event retention after re-upgrade, fresh-device backup, denied-event exclusion, corrupted data preservation, storage write/read failure warnings');
+assert.match(run('eventTitle({type:"personal",hours:0,note:"Calendar Test"})'),/Calendar Test/);
+const url=new URL(run('googleLink({date:"2027-01-04",type:"personal",hours:0,note:"Calendar Test & family"})'));
+assert.equal(url.origin,'https://calendar.google.com');assert.equal(url.searchParams.get('dates'),'20270104/20270105');assert.match(url.searchParams.get('text'),/Calendar Test & family/);
+assert.match(run('reminderText([{date:"2027-01-04",type:"personal",hours:0,note:"Calendar Test"}])'),/Calendar Test/);
+console.log('PASS: calendar export titles, Google Calendar date range and escaping, share reminder text');
