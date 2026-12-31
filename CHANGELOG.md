@@ -4,7 +4,8 @@
 - iPhone pilot registration and optional calendar-event push reminders, with background delivery, editing and cancellation confirmed by Kenny.
 - Opaque reminder IDs, generic push payloads, bounded schedules and retries, no paid SMS service.
 - Phase 5: compact atomic schedule reconciliation and safer expired-subscription cleanup; synthetic regression tests and release/rollback gates.
-- Remaining: live check of hardened Worker, Android/desktop compatibility, manual backup/restore and offline reconnection, production authorization and owner approval. Push is best effort.
+- The owner confirmed development deployment, offline recovery, and backup restore on iPhone. Phase 6: clarify automatic push availability outside the private pilot and prepare release acceptance gates.
+- Remaining: Android/desktop compatibility, branch protection and quota verification, production authorization design and owner approval. Push is best effort.
 
 ## 2.0 — Draft review (not released)
 - Responsive Work & Life Planner, calendar, agenda, vacation planner, annual reports and settings.
