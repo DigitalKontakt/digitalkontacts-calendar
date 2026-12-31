@@ -11,6 +11,7 @@ binding = "DB"
 database_name = "digitalkontacts-reminders-dev"
 database_id = "5b81e2b6-49d1-47c2-b8d2-51b188086509"
 
-# No scheduled dispatch until the pilot has been verified and approved.
+# Owner-approved development-only background delivery test.
+# Remove this trigger after the controlled pilot test if not proceeding to calendar sync.
 [triggers]
-crons = []
+crons = ["* * * * *"]
