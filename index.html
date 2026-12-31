@@ -25,7 +25,7 @@
 </main></div></div>
 <dialog id="edit"><form id="entryform"><div class="flex between"><h2 id="edittitle">Add event</h2><button type="button" id="closeedit" aria-label="Close">×</button></div><div class="form"><label>Date<input id="date" type="date" required></label><label>Category<select id="type"></select></label><label>Hours<input id="hours" type="number" min="0" max="24" step="any" required></label><label>Status<select id="status"><option value="planned">Planned</option><option value="requested">Requested</option><option value="approved">Approved</option><option value="completed">Completed</option><option value="denied">Denied</option></select></label><div class="wide flex" id="hourchips"><button type="button" data-hours="shift">Full shift</button><button type="button" data-hours="half">Half shift</button><button type="button" data-hours="4">4h</button><button type="button" data-hours="8">8h</button><button type="button" data-hours="0">0h</button></div><label class="wide">Note<textarea id="note" rows="2" maxlength="500" placeholder="Optional label or details"></textarea></label><div class="wide notice" id="preview" aria-live="polite"></div><button class="primary wide" type="submit">Save event</button></div></form></dialog>
 <dialog id="jumpdialog"><form id="jumpform" class="stack"><h2>Go to date</h2><label>Date<input type="date" id="jumpdate" required></label><div class="flex"><button type="button" id="closejump">Cancel</button><button class="primary">Go</button></div></form></dialog>
-<dialog id="pushDialog"><div class="flex between"><h2>Push notifications</h2><button type="button" id="closePush" aria-label="Close notifications">×</button></div><div class="stack" style="margin-top:14px"><p class="muted">Receive DigitalKontacts alerts on this device without text messages.</p><div class="notice" id="pushStatus" role="status" aria-live="polite"></div><div class="notice" id="pushResult" role="status" aria-live="polite" hidden></div><button id="enablePush" class="primary" type="button">Allow notifications</button><button id="testPush" type="button">Send test notification</button><div class="notice"><strong>Scheduled delivery: not connected</strong><p>Automatic reminders require the free notification server to be connected. For now, add events to your calendar and set an alert there.</p></div><p class="muted">On iPhone, open this site in Safari, tap Share, then Add to Home Screen. Open the installed app to enable notifications. If your calendar is empty in the installed app, restore a JSON backup from Settings.</p><button id="pushCalendar" type="button">Add selected day to calendar</button></div></dialog>
+<dialog id="pushDialog"><div class="flex between"><h2>Push notifications</h2><button type="button" id="closePush" aria-label="Close notifications">×</button></div><div class="stack" style="margin-top:14px"><p class="muted">Receive DigitalKontacts alerts on this device without text messages.</p><div class="notice" id="pushStatus" role="status" aria-live="polite"></div><div class="notice" id="pushResult" role="status" aria-live="polite" hidden></div><button id="enablePush" class="primary" type="button">Allow notifications</button><button id="testPush" type="button">Send test notification</button><div class="notice"><strong>Scheduled delivery: not connected</strong><p>Automatic delivery is disabled during the registration pilot. Calendar alerts remain available.</p></div><div id="pilotPanel" class="stack" hidden><div class="divider"></div><h3>Private device registration</h3><p class="muted">Enroll only this device. The server receives its push subscription and a random device credential, never your calendar entries, notes or balances. No scheduled reminders are sent during this pilot.</p><label>Private enrollment key<input id="pilotInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="256" placeholder="Enter your Cloudflare PILOT_KEY"></label><button id="pilotVerify" type="button">Verify enrollment key</button><button id="pilotRegister" class="primary" type="button" disabled>Register this device</button><button id="pilotDisable" type="button" disabled>Remove this device</button><div id="pilotStatus" class="notice" role="status" aria-live="polite">Not registered in this browser.</div></div><p class="muted">On iPhone, open this site in Safari, tap Share, then Add to Home Screen. Open the installed app to enable notifications. If your calendar is empty in the installed app, restore a JSON backup from Settings.</p><button id="pushCalendar" type="button">Add selected day to calendar</button></div></dialog>
 <dialog id="shareDialog"><div class="flex between"><h2 id="shareTitle">Calendar & reminders</h2><button type="button" id="closeShare" aria-label="Close sharing options">×</button></div><div class="stack" style="margin-top:14px"><p class="muted" id="shareIntro"></p><div id="shareActions" class="stack"></div><label id="shareTextLabel">Event details<textarea id="shareText" rows="4" readonly></textarea></label><div id="shareHelp" class="notice"></div></div></dialog>
 <div id="toast" role="status" class="toast" hidden></div>
 <script>
@@ -114,17 +114,92 @@ function download(name,content,mime){const url=URL.createObjectURL(new Blob([con
 function exportIcs(rows){const usable=rows.filter(e=>e.status!=="denied");if(!usable.length){toast("No active events to export.");return}download("digitalkontacts-"+today()+".ics",buildIcs(usable),"text/calendar;charset=utf-8");toast("Calendar file downloaded. Import into a compatible calendar app.")}
 async function copyDetails(){try{await navigator.clipboard.writeText($("shareText").value);toast("Copied. Paste into your calendar app.")}catch{$("shareText").focus();$("shareText").select();$("shareHelp").textContent="Select the event details and use your device's Copy command."}}
 async function nativeShare(payload,fallback){try{if(!navigator.share||navigator.canShare&&!navigator.canShare(payload)){fallback();return}await navigator.share(payload)}catch(e){if(e.name!=="AbortError")fallback()}}
+
 function pushSupport(){return typeof Notification!=="undefined"&&"serviceWorker" in navigator&&window.isSecureContext}
+const PILOT_ORIGIN="https://digitalkontacts-2-private-review.diligentjuice256.chatgpt.site";
+const PILOT_API="https://digitalkontacts-notifications-dev.kkirby25.workers.dev";
+const PILOT_TOKEN="digitalkontacts_pilot_device_v1",PILOT_REGISTERED="digitalkontacts_pilot_registered_v1";
+let pilotReady=null,pilotBusy=false,pilotEpoch=0;
+function pilotAllowed(){return window.location?.origin===PILOT_ORIGIN}
+function pilotMessage(message){$("pilotStatus").textContent=message}
+function localPilotToken(){try{return localStorage.getItem(PILOT_TOKEN)||""}catch{return ""}}
+function pilotCanPush(){return pushSupport()&&(!isAppleMobile()||isInstalled())&&Notification.permission==="granted"&&typeof PushManager!=="undefined"}
+function refreshPilot(){
+ if(!pilotAllowed())return;
+ $("pilotPanel").hidden=false;const capable=pilotCanPush();
+ $("pilotVerify").disabled=pilotBusy||!capable;
+ $("pilotRegister").disabled=pilotBusy||!capable||!pilotReady;
+ $("pilotDisable").disabled=pilotBusy||!localPilotToken();
+}
+function clearPilot(){pilotEpoch++;pilotReady=null;$("pilotInput").value="";refreshPilot()}
+function initialPilot(){
+ if(!pilotAllowed())return;clearPilot();
+ let complete=false;try{complete=localStorage.getItem(PILOT_REGISTERED)==="yes"}catch{}
+ pilotMessage(!pilotCanPush()?"First allow notifications on this installed device.":complete?"Registration previously confirmed on this device.":localPilotToken()?"Registration incomplete. Verify your key to retry or remove this device.":"Not registered in this browser.");
+ refreshPilot()
+}
+function pilotEncode(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function pilotDecode(value){if(typeof value!=="string"||!/^[-_A-Za-z0-9]{87}$/.test(value))throw Error("Invalid public key");return Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/").padEnd(88,"=")),c=>c.charCodeAt(0))}
+async function pilotPost(path,data,token){
+ const headers={"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;
+ const response=await fetch(PILOT_API+path,{method:"POST",headers,body:JSON.stringify(data),credentials:"omit",cache:"no-store",redirect:"error"});
+ if(!response.ok){const err=Error(response.status===401?"Enrollment key or device credential was rejected.":response.status===409?"Device already registered or the pilot is full.":response.status===503?"Worker configuration is unavailable.":"Server request failed ("+response.status+").");err.status=response.status;throw err}
+ return response.json()
+}
+async function verifyPilot(){
+ if(!pilotAllowed()||!pilotCanPush()||pilotBusy)return;
+ const key=$("pilotInput").value;$("pilotInput").value="";pilotReady=null;
+ if(key.length<24||key.length>256){pilotMessage("Enter your private enrollment key (24–256 characters).");refreshPilot();return}
+ const epoch=++pilotEpoch;pilotBusy=true;refreshPilot();pilotMessage("Verifying key and database…");
+ try{
+  const result=await pilotPost("/v1/key",{pilot:key});
+  const publicKey=pilotDecode(result.publicKey);if(publicKey.length!==65||publicKey[0]!==4)throw Error("Invalid server public key.");
+  const registration=await notificationWorker(),existing=await registration.pushManager.getSubscription();
+  if(existing?.options?.applicationServerKey&&pilotEncode(new Uint8Array(existing.options.applicationServerKey))!==result.publicKey)throw Error("A different push subscription exists. Remove the old subscription before retrying.");
+  if(epoch!==pilotEpoch)return;
+  pilotReady={key,publicKey,registration,existing};pilotMessage("Key accepted and live database reached. Tap Register this device to opt in.");
+ }catch(e){if(epoch===pilotEpoch)pilotMessage(e.status?e.message:"Could not verify the key or reach the notification server. Check connection and try again.")}
+ finally{pilotBusy=false;refreshPilot()}
+}
+async function registerPilot(){
+ if(!pilotAllowed()||!pilotCanPush()||pilotReady===null||pilotBusy)return;
+ const {key,publicKey,registration,existing}=pilotReady;pilotReady=null;pilotBusy=true;refreshPilot();
+ pilotMessage("Registering this device…");
+ try{
+  let token=localPilotToken();
+  if(!/^[A-Za-z0-9_-]{43}$/.test(token)){token=pilotEncode(crypto.getRandomValues(new Uint8Array(32)));localStorage.setItem(PILOT_TOKEN,token)}
+  const subscription=existing||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
+  const serialized=subscription.toJSON();
+  const result=await pilotPost("/v1/register",{pilot:key,token,subscription:{endpoint:serialized.endpoint,keys:{p256dh:serialized.keys.p256dh,auth:serialized.keys.auth}}});
+  if(result.ok!==true)throw Error("Registration not confirmed.");
+  try{localStorage.setItem(PILOT_REGISTERED,"yes")}catch{}
+  pilotMessage("Device registered successfully. Scheduled delivery remains disabled.");
+ }catch(e){pilotMessage(e.status?e.message:"Registration not confirmed. Verify your key and retry, or remove this device.")}
+ finally{pilotBusy=false;refreshPilot()}
+}
+async function disablePilot(){
+ if(!pilotAllowed()||pilotBusy)return;const token=localPilotToken();if(!token)return;
+ clearPilot();pilotBusy=true;refreshPilot();pilotMessage("Removing this device…");
+ try{
+  try{const result=await pilotPost("/v1/disable",{},token);if(result.ok!==true)throw Error("Removal not confirmed.")}catch(e){if(e.status!==401)throw e}
+  const registration=await notificationWorker();const subscription=await registration.pushManager.getSubscription();
+  if(subscription)await subscription.unsubscribe();
+  localStorage.removeItem(PILOT_REGISTERED);localStorage.removeItem(PILOT_TOKEN);
+  pilotMessage("Device removed. Calendar alerts remain available.");
+ }catch{pilotMessage("Removal not confirmed. Check the connection and retry before clearing app data.")}
+ finally{pilotBusy=false;refreshPilot()}
+}
+
 function isAppleMobile(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
 function isInstalled(){return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
 function refreshPush(){
  const installNeeded=isAppleMobile()&&!isInstalled(),supported=pushSupport()&&!installNeeded,permission=supported?Notification.permission:"unavailable";
  $("pushStatus").textContent=installNeeded?"Install on your Home Screen first to enable iPhone notifications.":!supported?"Notifications are unavailable in this browser or preview. Open in a supported browser over HTTPS.":permission==="granted"?"Device permission granted. Send a test alert below.":permission==="denied"?"Notifications blocked. Change permission in your browser or device settings.":"Notifications are not enabled yet.";
  $("enablePush").disabled=!supported||permission!=="default";$("testPush").disabled=!supported||permission!=="granted";
- $("pushCalendar").disabled=!(state.entries[selected]||[]).some(e=>e.status!=="denied");
+ $("pushCalendar").disabled=!(state.entries[selected]||[]).some(e=>e.status!=="denied");refreshPilot();
 }
 function pushResult(message){$("pushResult").textContent=message;$("pushResult").hidden=false}
-function openPush(){ $("pushResult").hidden=true;refreshPush();$("pushDialog").showModal() }
+function openPush(){ $("pushResult").hidden=true;refreshPush();initialPilot();$("pushDialog").showModal() }
 async function enableDevicePush(){
  if(!pushSupport()||(isAppleMobile()&&!isInstalled()))return;
  try{await Notification.requestPermission();refreshPush();if(Notification.permission==="granted")pushResult("Permission granted. Use Send test notification to verify delivery.")}
@@ -165,7 +240,7 @@ $("hourchips").onclick=e=>{const k=e.target.dataset.hours;if(k!==undefined){$("h
 $("entryform").onsubmit=e=>{e.preventDefault();const d=$("date").value,type=$("type").value,h=Number($("hours").value),status=$("status").value,note=$("note").value.trim();if(!validDate(d)||!own(TYPES,type)||!num(h,0,24)||!STATUSES.includes(status)){toast("Check event details.");return}if(editing){state.entries[editing.date]=state.entries[editing.date].filter(x=>x.id!==editing.id);if(!state.entries[editing.date].length)delete state.entries[editing.date]}(state.entries[d]??=[]).push({id:editing?.id||uid(),type,hours:h,status,note});selected=d;month=d.slice(0,7);$("edit").close();undo=null;save("Event saved.")};
 for(const id of ["search","filter","period"])$(id).oninput=renderAgenda;
 $("dayics").onclick=()=>openShare((state.entries[selected]||[]).map(e=>({...e,date:selected})));$("exportagenda").onclick=()=>openShare(visibleAgenda().filter(e=>e.date>=today()));
-$("daypush").onclick=openPush;$("settingspush").onclick=openPush;$("closePush").onclick=()=>$("pushDialog").close();$("enablePush").onclick=enableDevicePush;$("testPush").onclick=testDevicePush;$("pushCalendar").onclick=()=>{$("pushDialog").close();openShare((state.entries[selected]||[]).map(e=>({...e,date:selected}))) };$("closeShare").onclick=()=>$("shareDialog").close();
+$("pilotVerify").onclick=verifyPilot;$("pilotRegister").onclick=registerPilot;$("pilotDisable").onclick=disablePilot;$("pushDialog").addEventListener("close",clearPilot);$("daypush").onclick=openPush;$("settingspush").onclick=openPush;$("closePush").onclick=()=>$("pushDialog").close();$("enablePush").onclick=enableDevicePush;$("testPush").onclick=testDevicePush;$("pushCalendar").onclick=()=>{$("pushDialog").close();openShare((state.entries[selected]||[]).map(e=>({...e,date:selected}))) };$("closeShare").onclick=()=>$("shareDialog").close();
 $("planstart").value=today();$("planend").value=today();$("planhours").value=state.settings.shiftHours||10;for(const id of ["planstart","planend","planhours","plantype"])$(id).oninput=renderPlan;$("planSettings").onclick=()=>nav("settings");
 $("planform").onsubmit=e=>{e.preventDefault();const p=plan();if(p.error||!p.dates.length)return;for(const d of p.dates)(state.entries[d]??=[]).push({id:uid(),type:p.type,hours:p.h,status:"planned",note:$("plannote").value.trim()});undo=null;save("Saved "+p.dates.length+" planned days.");selected=p.dates[0];month=selected.slice(0,7);nav("home")};
 $("reportyear").onchange=()=>{reportYear=+$("reportyear").value;renderReports()};$("pattern").onchange=syncPattern;
