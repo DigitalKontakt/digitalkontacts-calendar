@@ -9,13 +9,14 @@ const ctx=vm.createContext({$,Notification,navigator,window,state:{entries:{}},s
 vm.runInContext(src,ctx);
 const run=code=>vm.runInContext(code,ctx);
 (async()=>{
-run('refreshPush()');assert.equal($('enablePush').disabled,false);assert.equal($('testPush').disabled,true);
+run('refreshPush()');assert.match($('scheduledDeliveryHeading').textContent,/not available here/);assert.match($('scheduledDeliveryDescription').textContent,/Add to calendar/);assert.equal($('enablePush').disabled,false);assert.equal($('testPush').disabled,true);
 await run('enableDevicePush()');assert.equal($('testPush').disabled,false);assert.equal($('enablePush').disabled,true);
 await run('testDevicePush()');assert.equal(sent[0],'DigitalKontacts');assert.equal(registered[0],'./sw.js');
 navigator.userAgent='iPhone';run('refreshPush()');assert.match($('pushStatus').textContent,/Home Screen/);assert.equal($('testPush').disabled,true);
 navigator.standalone=true;run('refreshPush()');assert.equal($('testPush').disabled,false);
 Notification.permission='denied';run('refreshPush()');assert.equal($('enablePush').disabled,true);assert.equal($('testPush').disabled,true);
 window.isSecureContext=false;run('refreshPush()');assert.match($('pushStatus').textContent,/unavailable/);
+window.location={origin:'https://digitalkontacts-2-private-review.diligentjuice256.chatgpt.site'};run('refreshPush()');assert.match($('scheduledDeliveryHeading').textContent,/calendar opt-in required/);assert.match($('scheduledDeliveryDescription').textContent,/calendar sync below/);
 assert.ok(!html.includes('sms:'));assert.ok(!html.includes('daysms'));assert.match(html,/Scheduled delivery: calendar opt-in required/);
 console.log('PASS: permission gating, iPhone install gating, test notification request, unsupported context, SMS removed, backend status');
 })().catch(e=>{console.error(e);process.exitCode=1});
