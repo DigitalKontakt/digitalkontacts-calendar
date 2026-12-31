@@ -7,7 +7,7 @@ Open index.html in a full desktop browser (Chrome, Edge, Firefox or Safari). No 
 - On another origin, export a JSON backup from v1 and import it into v2 via Settings. Back up before upgrading or restoring.
 - Legacy events before today's date are treated as completed; current/future events are treated as approved so existing balance commitments are preserved. Statuses are user-editable.
 - Each calendar year uses the original default allowance unless an individual year is configured. Carryover is manual; balances reflect completed and reserved (planned/requested/approved) leave, excluding denied.
-- No cloud storage, employer approval system, account login, or background push. Calendar alerts depend on the receiving calendar app. Holiday templates need employer/school verification.
+- Calendar entries remain browser-local; there is no employer approval system or public account login. Background push is restricted to the owner-private notification pilot. Calendar alerts depend on the receiving calendar app. Holiday templates need employer/school verification.
 - Migration is intentionally one-way. Old app data is unchanged, and new changes do not sync back to v1.
 - If browser storage fails, a visible warning appears; export a backup before closing.
 
@@ -31,5 +31,9 @@ See [rollback runbook](ROLLBACK.md) for the verified original recovery point, us
 
 ## 2.1 notification review
 - SMS sharing is removed. Push notifications opens device permission and a test notification. On iOS, install the HTTPS site using Safari Add to Home Screen before requesting notifications. Backup/restore if the installed app uses separate browser storage.
-- The manifest and service worker provide installation and notification receipt. No notification server is configured: scheduled delivery while closed is not available, and no personal data is transmitted. Calendar alerts are the fallback. No paid service is enabled.
-- Run `node push-test.cjs` to verify permission gating and the notification request using simulated browser APIs; a physical device test remains required.
+- The manifest and service worker provide installation and notification receipt. The isolated development backend supports scheduled push only for opted-in registered devices on the owner-private origin. Elsewhere, automatic push remains unavailable; calendar export is the fallback. No paid service is enabled.
+- Run `node push-test.cjs` to verify permission gating and the notification request using simulated browser APIs; The owner confirmed actual iPhone delivery, scheduling, rescheduling, cancellation, reconnection, and backup restoration in the private pilot. Current Android and desktop compatibility checks remain pending.
+
+## Release readiness
+
+Do not merge or deploy production until owner approval. The private pilot is not a public notification service. A calendar-only release can be reviewed separately; public automatic push requires a separate authorization, privacy, capacity and operational design. See [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) for acceptance criteria. All six automated test suites passed after the latest copy correction. A fresh desktop/mobile browser preview could not run in the current environment; visual compatibility remains unverified.
