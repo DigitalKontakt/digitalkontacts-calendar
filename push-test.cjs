@@ -1,0 +1,22 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(__dirname+'/index.html','utf8');
+const src=html.slice(html.indexOf('function pushSupport()'),html.indexOf('function openShare(rows)'));
+const controls=new Map();const $=id=>{if(!controls.has(id))controls.set(id,{});return controls.get(id)};
+let sent,registered;const Notification={permission:'default',requestPermission:async()=>{Notification.permission='granted';return 'granted'}};
+const navigator={userAgent:'Desktop',platform:'Linux',maxTouchPoints:0,serviceWorker:{register:async(...args)=>{registered=args},ready:Promise.resolve({showNotification:async(...args)=>{sent=args}})}};
+const window={isSecureContext:true,matchMedia:()=>({matches:false})};
+const ctx=vm.createContext({$,Notification,navigator,window,state:{entries:{}},selected:'2027-01-01',setTimeout,clearTimeout});
+vm.runInContext(src,ctx);
+const run=code=>vm.runInContext(code,ctx);
+(async()=>{
+run('refreshPush()');assert.match($('scheduledDeliveryHeading').textContent,/not available here/);assert.match($('scheduledDeliveryDescription').textContent,/Add to calendar/);assert.equal($('enablePush').disabled,false);assert.equal($('testPush').disabled,true);
+await run('enableDevicePush()');assert.equal($('testPush').disabled,false);assert.equal($('enablePush').disabled,true);
+await run('testDevicePush()');assert.equal(sent[0],'DigitalKontacts');assert.equal(registered[0],'./sw.js');
+navigator.userAgent='iPhone';run('refreshPush()');assert.match($('pushStatus').textContent,/Home Screen/);assert.equal($('testPush').disabled,true);
+navigator.standalone=true;run('refreshPush()');assert.equal($('testPush').disabled,false);
+Notification.permission='denied';run('refreshPush()');assert.equal($('enablePush').disabled,true);assert.equal($('testPush').disabled,true);
+window.isSecureContext=false;run('refreshPush()');assert.match($('pushStatus').textContent,/unavailable/);
+window.location={origin:'https://digitalkontacts-2-private-review.diligentjuice256.chatgpt.site'};run('refreshPush()');assert.match($('scheduledDeliveryHeading').textContent,/calendar opt-in required/);assert.match($('scheduledDeliveryDescription').textContent,/calendar sync below/);
+assert.ok(!html.includes('sms:'));assert.ok(!html.includes('daysms'));assert.match(html,/Scheduled delivery: calendar opt-in required/);
+console.log('PASS: permission gating, iPhone install gating, test notification request, unsupported context, SMS removed, backend status');
+})().catch(e=>{console.error(e);process.exitCode=1});

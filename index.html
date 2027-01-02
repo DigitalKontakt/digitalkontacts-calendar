@@ -1,716 +1,366 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DigitalKontacts Shift & PTO Calendar</title>
-  <style>
-    :root {
-      --bg: #0d1117;
-      --panel: #161b22;
-      --panel-2: #1f2630;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #38bdf8;
-      --pto: #22c55e;
-      --sick: #f59e0b;
-      --unpaid: #a855f7;
-      --holiday: #06b6d4;
-      --unpaid-holiday: #94a3b8;
-      --school-holiday: #ec4899;
-      --danger: #ef4444;
-      --border: #30363d;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 48px;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: rgba(13, 17, 23, 0.94);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-    }
-    .brand-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      max-width: 1040px;
-      margin: 0 auto;
-    }
-    .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.2px; }
-    .balances { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.85rem; }
-    .pill {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px 10px;
-    }
-    .pill.over { border-color: var(--danger); color: #fca5a5; }
-    main { max-width: 1040px; margin: 16px auto; padding: 0 16px; display: grid; gap: 16px; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, input, select, textarea {
-      font: inherit;
-      color: var(--text);
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-    }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); color: #06131c; border-color: transparent; }
-    button.danger { background: #3b1519; border-color: var(--danger); color: #fecaca; }
-    button.active { outline: 2px solid var(--accent); }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .banner {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      border-left: 4px solid var(--accent);
-    }
-    .cal-controls {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-    .dow { text-align: center; color: var(--muted); font-size: 0.78rem; padding: 4px 0; }
-    .day {
-      min-height: 86px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .day.muted { opacity: 0.4; }
-    .day.selected { border-color: var(--accent); }
-    .day-num { font-size: 0.82rem; font-weight: 700; }
-    .tag {
-      font-size: 0.68rem;
-      padding: 1px 6px;
-      border-radius: 5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .tag.pto { background: rgba(34, 197, 94, 0.2); color: #86efac; }
-    .tag.sick { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
-    .tag.unpaid { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
-    .tag.holiday { background: rgba(6, 182, 212, 0.22); color: #67e8f9; }
-    .tag.unpaid_holiday { background: rgba(148, 163, 184, 0.22); color: #cbd5e1; }
-    .tag.school_holiday { background: rgba(236, 72, 153, 0.22); color: #f9a8d4; }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip { padding: 4px 9px; font-size: 0.8rem; border-radius: 999px; }
-    .list { display: grid; gap: 8px; margin-top: 10px; }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-    }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-    .hidden { display: none; }
-    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DigitalKontacts"><title>DigitalKontacts · Work & Life</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1624;--side:#111b2b;--panel:#192536;--raised:#223147;--line:#344359;--text:#f3f6fb;--muted:#a7b6ca;--accent:#83aaff;--action:#3468d9;--good:#6ee7b7;--bad:#fda4af;--shadow:0 5px 24px #0002}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f5fa;--side:#fff;--panel:#fff;--raised:#f0f4fa;--line:#d8e0ed;--text:#15253d;--muted:#52647d;--accent:#2459b8;--action:#2459b8;--good:#08764c;--bad:#b91c36;--shadow:0 5px 24px #20314c0a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--raised);border-radius:9px;min-height:40px;padding:8px 12px;font-weight:650}button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}button:disabled{opacity:.5;cursor:not-allowed}button.primary{background:var(--action);border-color:transparent;color:white}button.danger{color:var(--bad)}a{color:var(--accent)}input,select,textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--raised);min-height:42px}input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--action)}label{display:grid;gap:5px;font-size:13px;font-weight:650;color:var(--muted)}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,4vw,34px);line-height:1.2;letter-spacing:-.8px}h2{font-size:20px;letter-spacing:-.4px}h3{font-size:16px}small,.muted{color:var(--muted);font-size:13px}.layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--side);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;padding:26px 16px;display:flex;flex-direction:column;gap:25px}.brand{display:flex;gap:12px;align-items:center}.mark{background:var(--action);color:white;border-radius:12px;display:grid;place-items:center;width:43px;height:43px;font-weight:850;font-size:20px;letter-spacing:-2px}.brand strong{display:block;font-size:16px}.sidebar nav{display:grid;gap:6px}.navbtn{display:flex;align-items:center;gap:12px;background:transparent;border-color:transparent;text-align:left;color:var(--muted);font-weight:650}.navbtn[aria-current=page]{background:var(--raised);border-color:var(--line);color:var(--accent)}.navicon{font-size:19px;width:23px;text-align:center}.sidebar .foot{margin-top:auto}.mobile-brand{display:none}main{width:100%;max-width:1400px;padding:36px clamp(18px,3vw,42px);margin:auto;align-self:start}.header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}.header .muted{margin-top:4px}.flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:var(--shadow);min-width:0}.metric{display:grid;gap:7px}.metric strong{font-size:30px;letter-spacing:-1px;line-height:1.2}.metric .bar{height:5px;border-radius:10px;background:var(--raised);overflow:hidden}.metric .bar span{display:block;height:100%;background:var(--accent);border-radius:10px}.bad{color:var(--bad)}.good{color:var(--good)}.content-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:16px;align-items:start}.stack{display:grid;gap:14px}.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.dow{text-align:center;color:var(--muted);font-size:12px;font-weight:700;padding:6px 0}.day{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:88px;text-align:left;font-size:14px;padding:7px;gap:4px;font-weight:600;background:transparent;border-color:var(--line);overflow:hidden}.day.adjacent{opacity:.46}.day.today .day-number{color:var(--accent);text-decoration:underline;text-underline-offset:3px}.day[aria-pressed=true]{border:2px solid var(--accent);background:var(--raised);padding:6px}.day-number{font-weight:750}.tag{font-size:11px;line-height:1.4;padding:2px 5px;border-radius:5px;color:var(--text);border-left:3px solid var(--event);background:var(--raised);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dot{display:none}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.legend span{display:flex;gap:5px;align-items:center;font-size:11px;color:var(--muted)}.swatch{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--event);flex:none}.event{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding:13px 0}.event:last-child{border-bottom:0;padding-bottom:0}.event .event-main{flex:1;min-width:0;overflow-wrap:anywhere}.event strong{display:block}.event .swatch{margin-top:7px}.event button{min-height:32px;font-size:12px;padding:5px 8px}.empty{color:var(--muted);padding:24px 0;text-align:center}.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}.wide{grid-column:1/-1}.fieldrow{display:flex;align-items:center;gap:8px}.fieldrow input{width:auto}.section-title{margin-bottom:12px}.notice{border-left:3px solid var(--accent);padding:10px 12px;background:var(--raised);border-radius:7px;color:var(--muted);font-size:13px}.warn{border-color:var(--bad);color:var(--bad)}.toolbar{margin-bottom:12px}.toolbar input,.toolbar select{width:auto;flex:1}.badge{font-size:11px;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:2px 6px;white-space:nowrap}.list-date{font-size:13px;color:var(--muted);padding:10px 0 0;font-weight:700}.year-select{width:105px}dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(560px,calc(100% - 24px));max-height:90dvh;overflow:auto;box-shadow:0 10px 50px #0006}dialog::backdrop{background:#0009}dialog .form{margin-top:14px}.month-chart{display:grid;gap:10px}.chart-row{display:grid;grid-template-columns:36px minmax(0,1fr) 65px;align-items:center;gap:10px;font-size:12px}.chart-bar{height:13px;background:var(--raised);border-radius:5px;overflow:hidden;display:flex}.chart-bar i{background:#34c997}.chart-bar b{background:#e6a54b}.toast{position:fixed;bottom:24px;right:24px;max-width:calc(100% - 48px);background:var(--panel);color:var(--text);border:1px solid var(--accent);border-radius:12px;padding:12px;z-index:9;box-shadow:var(--shadow)}[hidden]{display:none!important}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.preset-list{display:grid;gap:8px;max-height:260px;overflow:auto}.preset-list label{display:flex;align-items:center;gap:10px}.weekday{display:flex;gap:6px;flex-wrap:wrap}.weekday label{display:flex;flex-direction:column;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;gap:4px}.weekday input{width:18px}.divider{border-top:1px solid var(--line);margin:14px 0}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr)}.content-grid{grid-template-columns:1fr}.day{min-height:85px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.layout{display:block}.sidebar{position:fixed;top:auto;bottom:0;height:auto;width:100%;padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));z-index:10;border-right:0;border-top:1px solid var(--line)}.sidebar .brand,.sidebar .foot{display:none}.sidebar nav{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}.navbtn{font-size:10px;min-height:53px;gap:2px;padding:5px 2px;flex-direction:column;justify-content:center;white-space:nowrap}.navicon{font-size:17px}.mobile-brand{display:flex;padding:16px 17px 0}.mobile-brand .mark{height:33px;width:33px;font-size:16px}main{padding:22px 13px 100px}.header{margin-bottom:10px}.card{padding:13px;border-radius:13px}.cards{gap:8px;margin:12px 0}.metric strong{font-size:25px}.calendar{gap:3px}.day{min-height:55px;padding:5px 2px;align-items:center;gap:4px;border-radius:7px}.day[aria-pressed=true]{padding:4px 1px}.day .tag{display:none}.dot{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}.dot .swatch{width:6px;height:6px}.split{grid-template-columns:1fr}.toast{bottom:85px;right:10px;max-width:calc(100% - 20px)}.cal-head h2{font-size:17px}.cal-head button{padding:6px 9px;min-height:36px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand-row">
-      <div class="brand">DigitalKontacts Multi-Year PTO & Shift</div>
-      <div class="balances" id="balance-pills"></div>
-    </div>
-  </header>
+<div class="layout"><aside class="sidebar"><div class="brand"><div class="mark" aria-hidden="true">DK</div><div><strong>DigitalKontacts</strong><small>Work & Life Planner</small></div></div><nav aria-label="Main navigation" id="nav"></nav><div class="foot"><small>2.1 · Review build<br>Private on this device</small></div></aside>
+<div><div class="brand mobile-brand"><div class="mark" aria-hidden="true">DK</div><strong>DigitalKontacts</strong></div><main>
+<div class="header"><div><h1 id="title">Your schedule</h1><p class="muted" id="subtitle"></p></div><div class="flex"><button id="today">Today</button><button class="primary" id="add">＋ Add event</button></div></div>
+<noscript><div class="notice warn">The calendar requires JavaScript. Open this review site in a full browser such as Safari or Chrome; document previews cannot run the planner.</div></noscript><div id="warning" class="notice warn" role="alert" hidden></div><div id="calendarSyncWarning" class="notice warn" role="alert" hidden></div>
+<section id="home"><div id="metrics" class="cards"></div><div class="content-grid"><div class="card"><div class="cal-head"><h2 id="month"></h2><div class="flex"><button id="prev" aria-label="Previous month">‹</button><button id="jump">Go to date</button><button id="next" aria-label="Next month">›</button></div></div><div id="calendar" class="calendar"></div><div id="legend" class="legend"></div></div><div class="stack"><div id="daycard" class="card"><div class="flex between"><h2 id="dayheading"></h2><button id="dayadd" aria-label="Add event on selected day">＋</button></div><p id="shiftline" class="muted"></p><div id="daylist"></div><div class="divider"></div><div class="flex"><button id="dayics">Add to calendar</button><button id="daypush">Push notifications</button></div></div><div class="card"><div class="flex between"><h2>Coming up</h2><button id="allup">View all</button></div><div id="nextlist"></div></div></div></div></section>
+<section id="calendarView" hidden><div class="card"><div class="flex between section-title"><h2>Agenda</h2><button id="exportagenda">Export upcoming</button></div><div class="flex toolbar"><input id="search" type="search" placeholder="Search events" aria-label="Search events"><select id="filter" aria-label="Event category"></select><select id="period" aria-label="Date filter"><option value="upcoming">Upcoming</option><option value="year">Selected year</option><option value="all">All dates</option></select></div><div id="agenda"></div></div></section>
+<section id="planner" hidden><div class="split"><div class="card"><h2>Vacation planner</h2><p class="muted">Calculate time off using your work pattern. Paid holidays are excluded.</p><form id="planform" class="form"><label>First day<input type="date" id="planstart" required></label><label>Last day<input type="date" id="planend" required></label><label>Type<select id="plantype"><option value="pto">PTO</option><option value="sick">Sick</option><option value="unpaid">Unpaid off</option></select></label><label>Hours per workday<input type="number" id="planhours" min="0.001" max="24" step="any" required></label><label class="wide">Label<input id="plannote" maxlength="500" placeholder="Vacation"></label><div class="wide notice" id="planresult" aria-live="polite"></div><button class="primary wide" id="plansave" type="submit">Save as planned</button></form></div><div class="card"><h2>How it works</h2><p class="muted">Set your workdays or repeating rotation under Settings. Existing time-off entries are skipped to prevent double-counting. Review your balance before requesting leave.</p><div class="divider"></div><button id="planSettings">Configure work schedule</button></div></div></section>
+<section id="reports" hidden><div class="flex between"><h2>Annual overview</h2><select class="year-select" id="reportyear" aria-label="Report year"></select></div><div id="reportmetrics" class="cards"></div><div class="split"><div class="card"><h2>Time off by month</h2><p class="muted">PTO and sick time committed, including planned hours</p><div class="legend"><span><i class="swatch" style="--event:#34c997"></i>PTO</span><span><i class="swatch" style="--event:#e6a54b"></i>Sick</span></div><div id="chart" class="month-chart" style="margin-top:15px"></div></div><div class="card"><h2>Year totals</h2><div id="reportdetails"></div></div></div></section>
+<section id="settings" hidden><div class="stack"><div class="card"><h2>Preferences & work schedule</h2><form id="settingsform" class="form"><label>Appearance<select id="theme"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></label><label>Default shift hours<input id="shifthours" type="number" min="0.001" max="24" step="any" required></label><label>Reminder lead days<input id="lead" type="number" min="0" max="60" step="1" required></label><label>Work schedule<select id="pattern"><option value="none">Not configured</option><option value="weekly">Weekly workdays</option><option value="rotation">Repeating rotation</option></select></label><div class="wide" id="weekly"><label>Scheduled workdays</label><div id="weekdays" class="weekday"></div></div><div id="rotation" class="wide form"><label>First workday of rotation<input id="anchor" type="date"></label><label>Days working in a row<input id="on" type="number" min="1" max="31" step="1"></label><label>Days off in a row<input id="off" type="number" min="1" max="31" step="1"></label></div><button type="submit" class="primary wide">Save preferences</button></form></div><div class="card"><h2>Annual time-off allowance</h2><p class="muted">Customize each calendar year. Carryover is manual; no employer system is connected.</p><form id="allowform" class="form"><label>Year<select id="allowyear"></select></label><label>Annual PTO hours<input id="ptoallow" type="number" min="0" max="8784" step="any" required></label><label>Annual sick hours<input id="sickallow" type="number" min="0" max="8784" step="any" required></label><label>PTO carryover hours<input id="carry" type="number" min="0" max="8784" step="any" required></label><label>Sick carryover hours<input id="sickcarry" type="number" min="0" max="8784" step="any" required></label><button class="primary wide">Save year allowance</button></form></div><div class="card"><h2>Push notifications</h2><p class="muted">Manage notification permissions, test alerts and available reminder options.</p><button id="settingspush" style="margin-top:12px">Manage notifications</button><p id="settingsSyncSummary" class="muted" role="status" hidden></p></div><div class="card"><h2>Holiday templates</h2><p class="muted">Review the original 2026–2027 template dates. Confirm your employer and school schedules before adding them.</p><div class="preset-list" id="presets"></div><button id="seed" style="margin-top:12px">Add selected templates</button></div><div class="card"><h2>Data & privacy</h2><p class="muted">Your calendar is stored in this browser, not in GitHub. Back up regularly. Restoring replaces this version's data after confirmation. Calendar files must be imported into a calendar app to receive notifications.</p><div class="flex" style="margin-top:12px"><button id="backup">Download backup</button><button id="restore">Restore backup</button><input type="file" id="file" accept=".json,application/json" hidden><button class="danger" id="reset">Reset 2.0 data</button></div></div></div></section>
+</main></div></div>
+<dialog id="edit"><form id="entryform"><div class="flex between"><h2 id="edittitle">Add event</h2><button type="button" id="closeedit" aria-label="Close">×</button></div><div class="form"><label>Date<input id="date" type="date" required></label><label>Category<select id="type"></select></label><label>Hours<input id="hours" type="number" min="0" max="24" step="any" required></label><label>Status<select id="status"><option value="planned">Planned</option><option value="requested">Requested</option><option value="approved">Approved</option><option value="completed">Completed</option><option value="denied">Denied</option></select></label><div class="wide flex" id="hourchips"><button type="button" data-hours="shift">Full shift</button><button type="button" data-hours="half">Half shift</button><button type="button" data-hours="4">4h</button><button type="button" data-hours="8">8h</button><button type="button" data-hours="0">0h</button></div><label class="wide">Note<textarea id="note" rows="2" maxlength="500" placeholder="Optional label or details"></textarea></label><div class="wide stack" id="eventReminderPanel" hidden><label class="flex" style="display:flex;align-items:center;gap:8px"><input id="eventReminderEnabled" type="checkbox" style="width:auto;min-height:0">Push reminder for this event</label><div class="form" id="eventReminderFields" hidden><label>Days before event<input id="eventReminderDays" type="number" min="0" max="60" step="1"></label><label>Time on this device<input id="eventReminderTime" type="time"></label></div><p class="muted" id="eventReminderHint">Enable calendar sync in Manage notifications to send reminders.</p></div><div class="wide notice" id="preview" aria-live="polite"></div><button class="primary wide" type="submit">Save event</button></div></form></dialog>
+<dialog id="jumpdialog"><form id="jumpform" class="stack"><h2>Go to date</h2><label>Date<input type="date" id="jumpdate" required></label><div class="flex"><button type="button" id="closejump">Cancel</button><button class="primary">Go</button></div></form></dialog>
+<dialog id="pushDialog"><div class="flex between"><h2>Push notifications</h2><button type="button" id="closePush" aria-label="Close notifications">×</button></div><div class="stack" style="margin-top:14px"><p class="muted">Receive DigitalKontacts alerts on this device without text messages.</p><div class="notice" id="pushStatus" role="status" aria-live="polite"></div><div class="notice" id="pushResult" role="status" aria-live="polite" hidden></div><button id="enablePush" class="primary" type="button">Allow notifications</button><button id="testPush" type="button">Send test notification</button><div class="notice"><strong id="scheduledDeliveryHeading">Automatic push reminders are not available here</strong><p id="scheduledDeliveryDescription">Use Add to calendar to import reminders into your calendar app. Local test notifications remain available on supported devices.</p></div><div id="pilotPanel" class="stack" hidden><div class="divider"></div><h3>Private device registration</h3><p class="muted">Enroll only this device. The server receives its push subscription and a random device credential, never your calendar entries, notes or balances. Calendar reminders use only opaque identifiers and scheduled UTC times. Notification text is generic.</p><label>Private enrollment key<input id="pilotInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="256" placeholder="Enter your Cloudflare PILOT_KEY"></label><button id="pilotVerify" type="button">Verify enrollment key</button><button id="pilotRegister" class="primary" type="button" disabled>Register this device</button><div class="divider"></div><h3>Calendar reminder sync</h3><p class="muted">Turn on sync for this device, then choose Push reminder on events you want to be reminded about. The earliest 60 reminders within the pilot window can be submitted. Reopen the app after changing time zones or going offline.</p><button id="calendarSyncEnable" type="button" disabled>Enable calendar sync</button><button id="calendarSyncDisable" type="button" disabled>Disable calendar sync</button><button id="calendarSyncNow" type="button" disabled>Sync now</button><div id="calendarSyncStatus" class="notice" role="status" aria-live="polite">Calendar sync is off.</div><div class="divider"></div><h3>Notification tests</h3><button id="pilotServerTest" type="button" disabled>Send server test alert</button><div class="divider"></div><h3>Background delivery test</h3><p class="muted">Use only after the development scheduler is enabled. Queue one generic notification for approximately two minutes from now, then close the app and lock your phone.</p><button id="pilotScheduleTest" type="button" disabled>Schedule 2-minute test</button><button id="pilotCancelTest" type="button" disabled>Cancel pending test</button><button id="pilotDisable" type="button" disabled>Remove this device</button><div id="pilotStatus" class="notice" role="status" aria-live="polite">Not registered in this browser.</div></div><p class="muted">On iPhone, open this site in Safari, tap Share, then Add to Home Screen. Open the installed app to enable notifications. If your calendar is empty in the installed app, restore a JSON backup from Settings.</p><button id="pushCalendar" type="button">Add selected day to calendar</button></div></dialog>
+<dialog id="shareDialog"><div class="flex between"><h2 id="shareTitle">Calendar & reminders</h2><button type="button" id="closeShare" aria-label="Close sharing options">×</button></div><div class="stack" style="margin-top:14px"><p class="muted" id="shareIntro"></p><div id="shareActions" class="stack"></div><label id="shareTextLabel">Event details<textarea id="shareText" rows="4" readonly></textarea></label><div id="shareHelp" class="notice"></div></div></dialog>
+<div id="toast" role="status" class="toast" hidden></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), KEY="digitalkontacts_worklife_v3", OLD="digitalkontacts_multi_year_v2";
+const TYPES={pto:["PTO","#34c997"],sick:["Sick","#e6a54b"],unpaid:["Unpaid off","#b898f4"],holiday:["Paid holiday","#43bfdc"],unpaid_holiday:["Unpaid holiday","#94a3b8"],school_holiday:["School off","#f38bbd"],family:["Family event","#f38bbd"],appointment:["Appointment","#829dff"],personal:["Personal","#a4b7cc"],overtime:["Overtime","#f9bb78"],shift:["Work shift","#7f99bc"]};
+const STATUSES=["planned","requested","approved","completed","denied"], DEBIT=["pto","sick","unpaid","overtime","shift"];
+const own=(o,k)=>Object.hasOwn(o,k), obj=o=>o!==null&&typeof o==="object"&&!Array.isArray(o), num=(n,min,max)=>typeof n==="number"&&Number.isFinite(n)&&n>=min&&n<=max, clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function today(){return iso(new Date())}
+function date(d){return new Date(d+"T12:00:00")}
+function validDate(d){return typeof d==="string"&&/^\d{4}-\d\d-\d\d$/.test(d)&&d.slice(0,4)>="1900"&&d.slice(0,4)<="2200"&&Number.isFinite(date(d).getTime())&&iso(date(d))===d}
+function daynum(d){return Date.parse(d+"T00:00:00Z")/86400000}
+function plus(d,n){let t=date(d);t.setDate(t.getDate()+n);return iso(t)}
+function pretty(d,opts={weekday:"long",month:"long",day:"numeric"}){return date(d).toLocaleDateString(undefined,opts)}
+function fmt(n){return String(Math.round(n*1000)/1000)}
+function uid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)}
+function defaultState(){return {version:3,settings:{ptoAllowance:160,sickAllowance:56,shiftHours:10,leadDays:7,theme:"system",pattern:"none",weekdays:[1,2,3,4,5],anchor:today(),on:4,off:3},years:{},entries:{}}}
+function validReminder(r){return obj(r)&&Number.isInteger(r.days)&&r.days>=0&&r.days<=60&&typeof r.time==="string"&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(r.time)}
+function normalize(raw){if(!obj(raw)||!obj(raw.settings)||!obj(raw.entries)||(![undefined,2,3].includes(raw.version)))throw Error("Unsupported backup format");
+const result=defaultState(),s=raw.settings;
+for(const [k,min,max] of [["ptoAllowance",0,8784],["sickAllowance",0,8784],["shiftHours",0,24],["leadDays",1,60]]){if(k in s){const lo=k==="leadDays"&&raw.version===3?0:min;if(!num(s[k],lo,max)||(k==="leadDays"&&!Number.isInteger(s[k])))throw Error("Invalid setting: "+k);result.settings[k]=s[k]}}
+if(raw.version===3){for(const [k,values] of [["theme",["system","dark","light"]],["pattern",["none","weekly","rotation"]]]){if(!values.includes(s[k]))throw Error("Invalid "+k);result.settings[k]=s[k]}
+if(!Array.isArray(s.weekdays)||s.weekdays.some(w=>!Number.isInteger(w)||w<0||w>6)||!validDate(s.anchor)||!num(s.on,1,31)||!num(s.off,1,31)||!Number.isInteger(s.on)||!Number.isInteger(s.off))throw Error("Invalid work schedule");
+Object.assign(result.settings,{weekdays:[...new Set(s.weekdays)],anchor:s.anchor,on:s.on,off:s.off});
+if(!obj(raw.years))throw Error("Invalid year allowances");for(const [y,a] of Object.entries(raw.years)){if(!/^\d{4}$/.test(y)||+y<1900||+y>2200||!obj(a)||!["pto","sick","carry","sickCarry"].every(k=>num(a[k],0,8784)))throw Error("Invalid allowance");result.years[y]={pto:a.pto,sick:a.sick,carry:a.carry,sickCarry:a.sickCarry}}}
+let count=0;const seen=new Set();for(const [d,list] of Object.entries(raw.entries)){if(!validDate(d)||!Array.isArray(list))throw Error("Invalid entry date or list");for(const e of list){if(++count>50000||!obj(e)||!own(TYPES,e.type)||!num(e.hours,0,8784)||typeof e.note!=="string"||e.note.length>10000||typeof e.id!=="string"||!e.id||e.id.length>500)throw Error("Invalid event on "+d);
+let id=e.id;if(seen.has(id))id=uid();seen.add(id);const status=raw.version===3?e.status:(d<today()?"completed":"approved");if(!STATUSES.includes(status))throw Error("Invalid event status");
+const item={id,type:e.type,hours:e.hours,note:e.note,status};if(raw.version===3&&e.reminder!==undefined){if(!validReminder(e.reminder))throw Error("Invalid push reminder on "+d);item.reminder={days:e.reminder.days,time:e.reminder.time}}(result.entries[d]??=[]).push(item)}}
+return result}
+let storageIssue="",legacyFound=false,blockSave=false;
+function load(){try{const current=localStorage.getItem(KEY);if(current)return normalize(JSON.parse(current));const legacy=localStorage.getItem(OLD);if(legacy){const migrated=normalize(JSON.parse(legacy));legacyFound=true;try{localStorage.setItem(KEY,JSON.stringify(migrated))}catch{storageIssue="Migrated in memory only. Export a backup before leaving."}return migrated}}catch(e){storageIssue="Saved data could not be read. It has not been overwritten. Restore a valid backup to continue.";blockSave=true}return defaultState()}
+let state=load(),selected=today(),month=selected.slice(0,7),view="home",reportYear=+selected.slice(0,4),editing=null,undo=null,timer;
+function persist(){if(blockSave){storageIssue="Existing saved data could not be read. Changes are in memory only; download a backup or restore a valid file."}else{try{localStorage.setItem(KEY,JSON.stringify(state));storageIssue=""}catch{storageIssue="Changes are not saved to this browser. Download a backup before closing."}}renderWarning()}
+function save(msg){persist();render();if(msg)toast(msg);requestCalendarSync()}
+function renderWarning(){const el=$("warning");el.hidden=!storageIssue;el.textContent=storageIssue}
+function allowance(y){return state.years[y]||{pto:state.settings.ptoAllowance,sick:state.settings.sickAllowance,carry:0,sickCarry:0}}
+function all(){return Object.entries(state.entries).flatMap(([d,list])=>list.map(e=>({...e,date:d}))).sort((a,b)=>a.date.localeCompare(b.date))}
+function totals(y,exclude){const a=allowance(y),t={pto:0,sick:0,usedPto:0,usedSick:0,unpaid:0,overtime:0,holiday:0,school:0};for(const e of all()){if(!e.date.startsWith(y+"-")||e.id===exclude||e.status==="denied")continue;if(e.type==="pto"){t.pto+=e.hours;if(e.status==="completed")t.usedPto+=e.hours}else if(e.type==="sick"){t.sick+=e.hours;if(e.status==="completed")t.usedSick+=e.hours}else if(e.type==="unpaid")t.unpaid+=e.hours;else if(e.type==="overtime")t.overtime+=e.hours;else if(["holiday","unpaid_holiday"].includes(e.type))t.holiday++;else if(e.type==="school_holiday")t.school++}
+return {...t,allowPto:a.pto+a.carry,allowSick:a.sick+a.sickCarry,remainPto:a.pto+a.carry-t.pto,remainSick:a.sick+a.sickCarry-t.sick}}
+function work(d){const s=state.settings;if(s.pattern==="none")return null;if(s.pattern==="weekly")return s.weekdays.includes(date(d).getDay());let k=daynum(d)-daynum(s.anchor),len=s.on+s.off;return ((k%len)+len)%len<s.on}
+function activeEntries(d){return (state.entries[d]||[]).filter(e=>e.status!=="denied")}
+function shiftLabel(d){if(activeEntries(d).some(e=>e.type==="holiday"))return "Paid holiday";if(activeEntries(d).some(e=>e.type==="shift"))return "Recorded work shift";const w=work(d);return w===null?"Work schedule not configured":w?fmt(state.settings.shiftHours)+"h scheduled shift":"Scheduled day off"}
+function el(tag,cls,txt){const node=document.createElement(tag);if(cls)node.className=cls;if(txt!==undefined)node.textContent=txt;return node}
+function button(txt,fn,cls){const b=el("button",cls,txt);b.type="button";b.addEventListener("click",fn);return b}
+function replace(node,...children){node.replaceChildren(...children)}
+function color(node,type){node.style.setProperty("--event",TYPES[type]?.[1]||"#94a3b8");return node}
+function swatch(type){return color(el("i","swatch"),type)}
+function toast(msg,action){clearTimeout(timer);replace($("toast"),el("span","",msg));if(action)$("toast").append(" ",button("Undo",action));$("toast").hidden=false;timer=setTimeout(()=>$("toast").hidden=true,9000)}
+function years(){const y=+today().slice(0,4);return [...new Set([y-1,y,y+1,y+2,+selected.slice(0,4),reportYear,...Object.keys(state.years).map(Number),...all().map(e=>+e.date.slice(0,4))])].filter(v=>v>=1900&&v<=2200).sort((a,b)=>a-b)}
+function options(select,values,chosen){replace(select,...values.map(([value,label])=>{const o=el("option","",label);o.value=value;return o}));select.value=String(chosen)}
+function metric(title,value,detail,percent){const n=el("div","card metric");n.append(el("small","",title),el("strong",value.startsWith("-")?"bad":"",value),el("small","",detail));if(percent!==undefined){const b=el("div","bar"),i=el("span");i.style.width=clamp(percent,0,100)+"%";b.append(i);n.append(b)}return n}
+function metrics(y,target){const t=totals(y);replace($(target),metric("PTO remaining",fmt(t.remainPto)+"h",fmt(t.usedPto)+"h used · "+fmt(t.pto-t.usedPto)+"h reserved",t.allowPto?100*t.remainPto/t.allowPto:0),metric("Sick remaining",fmt(t.remainSick)+"h",fmt(t.usedSick)+"h used · "+fmt(t.sick-t.usedSick)+"h reserved",t.allowSick?100*t.remainSick/t.allowSick:0),metric("Unpaid time",fmt(t.unpaid)+"h","Committed this year"),metric("Overtime",fmt(t.overtime)+"h","Logged this year"))}
+function selectDay(d){if(!validDate(d))return;selected=d;month=d.slice(0,7);render()}
+function changeMonth(n){const d=date(month+"-01");d.setMonth(d.getMonth()+n);let m=iso(d).slice(0,7);if(!validDate(m+"-01"))return;month=m;selected=m+"-01";render()}
+function renderCalendar(){const first=month+"-01",start=plus(first,-date(first).getDay());$("month").textContent=pretty(first,{month:"long",year:"numeric"});const cells=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>el("div","dow",x));
+for(let i=0;i<42;i++){const d=plus(start,i),events=state.entries[d]||[],b=button("",()=>selectDay(d),"day"+(d.slice(0,7)!==month?" adjacent":"")+(d===today()?" today":""));b.setAttribute("aria-pressed",d===selected);b.setAttribute("aria-label",pretty(d,{weekday:"long",month:"long",day:"numeric",year:"numeric"})+", "+shiftLabel(d)+", "+events.map(e=>TYPES[e.type][0]).join(", "));b.append(el("span","day-number",String(date(d).getDate())));const dots=el("span","dot");if(work(d)===true&&!activeEntries(d).some(e=>e.type==="holiday")){b.append(color(el("span","tag","Work · "+fmt(state.settings.shiftHours)+"h"),"shift"));dots.append(swatch("shift"))}
+for(const e of events.slice(0,2)){b.append(color(el("span","tag",TYPES[e.type][0]+(e.status==="denied"?" · denied":e.hours?" "+fmt(e.hours)+"h":"")),e.type));dots.append(swatch(e.type))}
+if(events.length>2)b.append(el("span","tag","+"+(events.length-2)+" more"));b.append(dots);cells.push(b)}replace($("calendar"),...cells);
+replace($("legend"),...["shift","pto","sick","holiday","school_holiday","family","unpaid"].map(type=>{const s=el("span");s.append(swatch(type),TYPES[type][0]);return s}))}
+function eventRow(e,d,showDate=false,actions=true){const r=el("div","event"),main=el("div","event-main"),title=el("strong","",TYPES[e.type][0]+(e.hours?" · "+fmt(e.hours)+"h":""));main.append(title);if(e.note)main.append(el("p","",e.note));main.append(el("small","",(showDate?pretty(d,{month:"short",day:"numeric",year:"numeric"})+" · ":"")+e.status.charAt(0).toUpperCase()+e.status.slice(1)));if(e.reminder&&pilotAllowed())main.append(el("p","muted",e.status==="denied"||e.status==="completed"?"Push reminder inactive":"Push reminder · "+(e.reminder.days?e.reminder.days+" days before":"event day")+" at "+e.reminder.time));if(showDate&&e.date>=today()&&daynum(e.date)-daynum(today())<=state.settings.leadDays&&e.status!=="denied")main.append(el("p","muted","Within reminder window"));r.append(swatch(e.type),main);if(actions){r.append(button("Edit",()=>openEdit(d,e)),button("Delete",()=>remove(d,e.id),"danger"))}else r.append(button("View",()=>{selected=d;month=d.slice(0,7);nav("home")}));return r}
+function renderDay(){$("dayheading").textContent=pretty(selected,{weekday:"short",month:"short",day:"numeric",year:"numeric"});$("shiftline").textContent=shiftLabel(selected);const list=state.entries[selected]||[];replace($("daylist"),...(list.length?list.map(e=>eventRow(e,selected)):[el("p","empty","No events on this date.")]));$("dayics").disabled=!list.length;
+const upcoming=all().filter(e=>e.date>=today()&&e.status!=="denied").slice(0,4);replace($("nextlist"),...(upcoming.length?upcoming.map(e=>eventRow(e,e.date,true,false)):[el("p","empty","Nothing upcoming. Add an event to get started.")]));}
+function visibleAgenda(){const query=$("search").value.trim().toLowerCase(),filter=$("filter").value,period=$("period").value;return all().filter(e=>(period==="all"||period==="upcoming"&&e.date>=today()||period==="year"&&e.date.startsWith(selected.slice(0,4)+"-"))&&(filter==="all"||filter===e.type)&&(!query||[e.date,e.note,TYPES[e.type][0],e.status].some(v=>v.toLowerCase().includes(query))))}
+function renderAgenda(){const rows=visibleAgenda();replace($("agenda"),...(rows.length?rows.map(e=>eventRow(e,e.date,true)):[el("p","empty","No matching events.")]));}
+function renderReports(){options($("reportyear"),years().map(y=>[y,y]),reportYear);metrics(reportYear,"reportmetrics");const data=Array.from({length:12},(_,i)=>{const m=String(i+1).padStart(2,"0");let p=0,s=0;for(const e of all())if(e.date.startsWith(reportYear+"-"+m)&&e.status!=="denied"){if(e.type==="pto")p+=e.hours;if(e.type==="sick")s+=e.hours}return {p,s,m}}),max=Math.max(1,...data.map(x=>x.p+x.s));replace($("chart"),...data.map(({p,s,m})=>{const r=el("div","chart-row"),b=el("div","chart-bar"),i=el("i"),j=el("b");i.style.width=100*p/max+"%";j.style.width=100*s/max+"%";b.title=fmt(p)+"h PTO, "+fmt(s)+"h Sick";b.append(i,j);r.append(el("span","",pretty(reportYear+"-"+m+"-01",{month:"short"})),b,el("span","",fmt(p+s)+"h"));return r}));const t=totals(reportYear);replace($("reportdetails"),...[[ "PTO allowance",t.allowPto+"h"],["Sick allowance",t.allowSick+"h"],["PTO used",fmt(t.usedPto)+"h"],["PTO reserved",fmt(t.pto-t.usedPto)+"h"],["Holiday entries",t.holiday],["School closure entries",t.school]].map(([k,v])=>{const r=el("div","event flex between");r.append(el("span","",k),el("strong","",String(v)));return r}))}
+function render(){renderWarning();if(view==="home"){$("subtitle").textContent="Balances for "+selected.slice(0,4)+" · "+pretty(today());metrics(+selected.slice(0,4),"metrics");renderCalendar();renderDay()}else if(view==="calendarView")renderAgenda();else if(view==="reports")renderReports();else if(view==="planner")renderPlan()}
+const pages=[["home","▦","Calendar"],["calendarView","≡","Agenda"],["planner","↗","Plan"],["reports","▥","Reports"],["settings","⚙","Settings"]];
+function nav(name){view=name;for(const [id] of pages){$(id).hidden=id!==name;const b=$("nav-"+id);if(id===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}const titles={home:"Your schedule",calendarView:"Event agenda",planner:"Plan time off",reports:"Time-off reports",settings:"Settings"};$("title").textContent=titles[name];$("subtitle").textContent=name==="home"?"Balances for "+selected.slice(0,4)+" · "+pretty(today()):name==="calendarView"?"Find, edit and export your events":name==="planner"?"See what your leave will cost before booking":name==="reports"?"Track balances and time away from work":"Make DigitalKontacts work for your schedule";if(name==="settings")syncSettings();render()}
+function openEdit(d,e){editing=e?{date:d,id:e.id}:null;$("edittitle").textContent=e?"Edit event":"Add event";$("date").value=d;$("type").value=e?.type||"pto";$("hours").value=e?.hours??state.settings.shiftHours;$("status").value=e?.status||(d<today()?"completed":"planned");$("note").value=e?.note||"";$("eventReminderPanel").hidden=!pilotAllowed();$("eventReminderEnabled").checked=!!e?.reminder;$("eventReminderDays").value=e?.reminder?.days??state.settings.leadDays;$("eventReminderTime").value=e?.reminder?.time??"09:00";refreshEventReminder();preview();$("edit").showModal()}
+function refreshEventReminder(){const active=pilotAllowed()&&$("eventReminderEnabled").checked;$("eventReminderFields").hidden=!active;for(const id of ["eventReminderDays","eventReminderTime"])$(id).required=active;const status=$("status").value;const mode=calendarSyncMode();let msg=mode==="on"?"Reminders sync to this registered device after saving.":"Reminders are saved locally. Enable calendar sync in Manage notifications to activate them.";if(active&&["completed","denied"].includes(status))msg="Completed or denied events do not send push reminders.";else if(active&&validDate($("date").value)){const d=Number($("eventReminderDays").value),time=$("eventReminderTime").value;if(validReminder({days:d,time})){const when=reminderDue($("date").value,{days:d,time});if(when<=Date.now()+10000)msg="This reminder time is too soon or in the past. Choose a future time.";else msg+=" Due "+new Date(when).toLocaleString()+" (local time)."}}$("eventReminderHint").textContent=msg}
+function preview(){const t=$("type").value,h=Number($("hours").value),d=$("date").value,s=$("status").value;let msg="No PTO or sick deduction.";if(["pto","sick"].includes(t)&&validDate(d)&&num(h,0,24)){const a=totals(+d.slice(0,4),editing?.id),left=(t==="pto"?a.remainPto:a.remainSick)-(s==="denied"?0:h);msg=fmt(left)+"h "+TYPES[t][0]+" remaining in "+d.slice(0,4)+" after this event.";if(left<0)msg+=" This exceeds your allowance."}$("preview").textContent=msg}
+function remove(d,id){const item=(state.entries[d]||[]).find(e=>e.id===id);if(!item)return;state.entries[d]=state.entries[d].filter(e=>e.id!==id);if(!state.entries[d].length)delete state.entries[d];undo={d,item};save();toast("Event deleted.",()=>{if(undo?.item.id!==id)return;(state.entries[d]??=[]).push(item);undo=null;save("Event restored.")})}
+function plan(){const start=$("planstart").value,end=$("planend").value,h=Number($("planhours").value),type=$("plantype").value;if(!validDate(start)||!validDate(end)||end<start||daynum(end)-daynum(start)>366||!num(h,.001,24))return {error:"Choose a valid range of up to 367 days and hours per day."};if(state.settings.pattern==="none")return {error:"Configure your work schedule first."};let dates=[];for(let d=start;d<=end;d=plus(d,1)){if(work(d)&&!activeEntries(d).some(e=>["holiday","pto","sick","unpaid"].includes(e.type)))dates.push(d)}const cost={};for(const d of dates)cost[d.slice(0,4)]=(cost[d.slice(0,4)]||0)+h;return {dates,cost,h,type}}
+function renderPlan(){const p=plan();$("plansave").disabled=!!p.error||!p.dates?.length;if(p.error){$("planresult").textContent=p.error;return}const details=Object.entries(p.cost).map(([y,h])=>{const t=totals(+y),left=p.type==="pto"?t.remainPto-h:p.type==="sick"?t.remainSick-h:null;return y+": "+fmt(h)+"h"+(left===null?"":", "+fmt(left)+"h remaining"+(left<0?" (over allowance)":""))});$("planresult").textContent=p.dates.length+" scheduled workday(s). "+(details.join(" · ")||"No eligible days.")}
+function theme(){const theme=state.settings.theme;document.documentElement.dataset.theme=theme==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):theme}
+function syncPattern(){$("weekly").hidden=$("pattern").value!=="weekly";$("rotation").hidden=$("pattern").value!=="rotation";for(const id of ["anchor","on","off"])$(id).required=$("pattern").value==="rotation"}
+function syncAllow(){const a=allowance($("allowyear").value);$("ptoallow").value=a.pto;$("sickallow").value=a.sick;$("carry").value=a.carry;$("sickcarry").value=a.sickCarry}
+function syncSettings(){const s=state.settings;for(const [id,v] of Object.entries({theme:s.theme,shifthours:s.shiftHours||10,lead:s.leadDays,pattern:s.pattern,anchor:s.anchor,on:s.on,off:s.off}))$(id).value=v;for(const input of $("weekdays").querySelectorAll("input"))input.checked=s.weekdays.includes(+input.value);syncPattern();options($("allowyear"),years().map(y=>[y,y]),+selected.slice(0,4));syncAllow()}
+const templates=[["2026-12-25","holiday","Christmas Day (Company Paid)"],["2027-01-01","holiday","New Year's Day (Company Paid)"],["2027-01-18","school_holiday","MLK Jr. Day — School Closed"],["2027-02-15","school_holiday","Presidents' Day — School Closed"],["2027-05-31","holiday","Memorial Day (Company Paid)"],["2027-07-05","holiday","Independence Day Observed (Company Paid)"],["2027-09-06","holiday","Labor Day (Company Paid)"],["2027-11-25","holiday","Thanksgiving (Company Paid)"],["2027-11-26","holiday","Day After Thanksgiving (Company Paid)"],["2027-12-24","unpaid_holiday","Christmas Eve (Check Policy)"]];
+function icsEscape(s){return String(s).replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,")}
+function fold(s){const encoder=new TextEncoder();let out="",line="";for(const c of s){if(encoder.encode(line+c).length>75){out+=line+"\r\n";line=" "}line+=c}return out+line}
+function eventTitle(e){const label=TYPES[e.type][0]+(e.hours?" ("+fmt(e.hours)+"h)":"");return e.note.trim()?e.note.trim().replace(/\s+/g," ").slice(0,100)+" — "+label:label}
+function reminderText(rows){return rows.map(e=>pretty(e.date,{weekday:"short",month:"short",day:"numeric",year:"numeric"})+" — "+eventTitle(e)+(e.note&&e.note.trim().length>100?"\n"+e.note:"")).join("\n")}
+function googleLink(e){const q=new URLSearchParams({action:"TEMPLATE",text:eventTitle(e),dates:e.date.replace(/-/g,"")+"/"+plus(e.date,1).replace(/-/g,""),details:e.note||TYPES[e.type][0]});return "https://calendar.google.com/calendar/render?"+q.toString()}
+function buildIcs(items){const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//DigitalKontacts//Work Life Planner//EN","CALSCALE:GREGORIAN"],stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");for(const e of items.filter(e=>e.status!=="denied")){lines.push("BEGIN:VEVENT","UID:"+encodeURIComponent(e.id)+"@digitalkontacts","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+e.date.replace(/-/g,""),"DTEND;VALUE=DATE:"+plus(e.date,1).replace(/-/g,""),"SUMMARY:"+icsEscape(eventTitle(e)),"DESCRIPTION:"+icsEscape(e.note||TYPES[e.type][0]),"STATUS:"+(e.status==="planned"||e.status==="requested"?"TENTATIVE":"CONFIRMED"));if(state.settings.leadDays>0)lines.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEscape(TYPES[e.type][0]),"TRIGGER:-P"+state.settings.leadDays+"D","END:VALARM");lines.push("END:VEVENT")}lines.push("END:VCALENDAR");return lines.map(fold).join("\r\n")+"\r\n"}
+function download(name,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime}));const a=el("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function exportIcs(rows){const usable=rows.filter(e=>e.status!=="denied");if(!usable.length){toast("No active events to export.");return}download("digitalkontacts-"+today()+".ics",buildIcs(usable),"text/calendar;charset=utf-8");toast("Calendar file downloaded. Import into a compatible calendar app.")}
+async function copyDetails(){try{await navigator.clipboard.writeText($("shareText").value);toast("Copied. Paste into your calendar app.")}catch{$("shareText").focus();$("shareText").select();$("shareHelp").textContent="Select the event details and use your device's Copy command."}}
+async function nativeShare(payload,fallback){try{if(!navigator.share||navigator.canShare&&!navigator.canShare(payload)){fallback();return}await navigator.share(payload)}catch(e){if(e.name!=="AbortError")fallback()}}
 
-  <main>
-    <div class="tabs">
-      <button id="tab-calendar" class="active" onclick="switchTab('calendar')">Calendar</button>
-      <button id="tab-upcoming" onclick="switchTab('upcoming')">Upcoming Reminders</button>
-      <button id="tab-settings" onclick="switchTab('settings')">Settings & Backup</button>
-    </div>
+function pushSupport(){return typeof Notification!=="undefined"&&"serviceWorker" in navigator&&window.isSecureContext}
+const PILOT_ORIGIN="https://digitalkontacts-2-private-review.diligentjuice256.chatgpt.site";
+const PILOT_API="https://digitalkontacts-notifications-dev.kkirby25.workers.dev";
+const PILOT_TOKEN="digitalkontacts_pilot_device_v1",PILOT_REGISTERED="digitalkontacts_pilot_registered_v1",PILOT_SYNC_MODE="digitalkontacts_pilot_calendar_sync_v1";
+let pilotReady=null,pilotBusy=false,pilotEpoch=0;
+function pilotAllowed(){return typeof window!=="undefined"&&window.location?.origin===PILOT_ORIGIN}
+function pilotMessage(message){$("pilotStatus").textContent=message}
+function localPilotToken(){try{return localStorage.getItem(PILOT_TOKEN)||""}catch{return ""}}
+function pilotCanPush(){return pushSupport()&&(!isAppleMobile()||isInstalled())&&Notification.permission==="granted"&&typeof PushManager!=="undefined"}
+function refreshPilot(){
+ if(!pilotAllowed())return;
+ $("pilotPanel").hidden=false;const capable=pilotCanPush();
+ $("pilotVerify").disabled=pilotBusy||!capable;
+ $("pilotRegister").disabled=pilotBusy||!capable||!pilotReady;
+ $("pilotDisable").disabled=pilotBusy||!localPilotToken();
+ let registered=false;try{registered=localStorage.getItem(PILOT_REGISTERED)==="yes"}catch{}
+ $("pilotServerTest").disabled=pilotBusy||!capable||!localPilotToken()||!registered;
+ $("pilotScheduleTest").disabled=$("pilotServerTest").disabled;
+ $("pilotCancelTest").disabled=pilotBusy||!localPilotToken();refreshCalendarSyncControls();
+}
+function clearPilot(){pilotEpoch++;pilotReady=null;$("pilotInput").value="";refreshPilot()}
+function initialPilot(){
+ if(!pilotAllowed())return;clearPilot();
+ let complete=false;try{complete=localStorage.getItem(PILOT_REGISTERED)==="yes"}catch{}
+ pilotMessage(!pilotCanPush()?"First allow notifications on this installed device.":complete?"Registration previously confirmed on this device.":localPilotToken()?"Registration incomplete. Verify your key to retry or remove this device.":"Not registered in this browser.");
+ refreshPilot()
+}
+function pilotEncode(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function pilotDecode(value){if(typeof value!=="string"||!/^[-_A-Za-z0-9]{87}$/.test(value))throw Error("Invalid public key");return Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/").padEnd(88,"=")),c=>c.charCodeAt(0))}
+async function pilotPost(path,data,token){
+ const headers={"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;
+ const response=await fetch(PILOT_API+path,{method:"POST",headers,body:JSON.stringify(data),credentials:"omit",cache:"no-store",redirect:"error"});
+ if(!response.ok){const err=Error(response.status===401?"Enrollment key or device credential was rejected.":response.status===409?"Device already registered or the pilot is full.":response.status===503?"Worker configuration is unavailable.":"Server request failed ("+response.status+").");err.status=response.status;throw err}
+ return response.json()
+}
+async function verifyPilot(){
+ if(!pilotAllowed()||!pilotCanPush()||pilotBusy)return;
+ const key=$("pilotInput").value;$("pilotInput").value="";pilotReady=null;
+ if(key.length<24||key.length>256){pilotMessage("Enter your private enrollment key (24–256 characters).");refreshPilot();return}
+ const epoch=++pilotEpoch;pilotBusy=true;refreshPilot();pilotMessage("Verifying key and database…");
+ try{
+  const result=await pilotPost("/v1/key",{pilot:key});
+  const publicKey=pilotDecode(result.publicKey);if(publicKey.length!==65||publicKey[0]!==4)throw Error("Invalid server public key.");
+  const registration=await notificationWorker(),existing=await registration.pushManager.getSubscription();
+  if(existing?.options?.applicationServerKey&&pilotEncode(new Uint8Array(existing.options.applicationServerKey))!==result.publicKey)throw Error("A different push subscription exists. Remove the old subscription before retrying.");
+  if(epoch!==pilotEpoch)return;
+  pilotReady={key,publicKey,registration,existing};pilotMessage("Key accepted and live database reached. Tap Register this device to opt in.");
+ }catch(e){if(epoch===pilotEpoch)pilotMessage(e.status?e.message:"Could not verify the key or reach the notification server. Check connection and try again.")}
+ finally{pilotBusy=false;refreshPilot()}
+}
+async function registerPilot(){
+ if(!pilotAllowed()||!pilotCanPush()||pilotReady===null||pilotBusy)return;
+ const {key,publicKey,registration,existing}=pilotReady;pilotReady=null;pilotBusy=true;refreshPilot();
+ pilotMessage("Registering this device…");
+ try{
+  let token=localPilotToken();
+  if(!/^[A-Za-z0-9_-]{43}$/.test(token)){token=pilotEncode(crypto.getRandomValues(new Uint8Array(32)));localStorage.setItem(PILOT_TOKEN,token)}
+  const subscription=existing||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
+  const serialized=subscription.toJSON();
+  const result=await pilotPost("/v1/register",{pilot:key,token,subscription:{endpoint:serialized.endpoint,keys:{p256dh:serialized.keys.p256dh,auth:serialized.keys.auth}}});
+  if(result.ok!==true)throw Error("Registration not confirmed.");
+  try{localStorage.setItem(PILOT_REGISTERED,"yes")}catch{}
+  pilotMessage("Device registered successfully. You can now opt in to calendar sync.");requestCalendarSync();
+ }catch(e){pilotMessage(e.status?e.message:"Registration not confirmed. Verify your key and retry, or remove this device.")}
+ finally{pilotBusy=false;refreshPilot()}
+}
+async function testPilotServer(){
+ if(!pilotAllowed()||!pilotCanPush()||pilotBusy||$("pilotServerTest").disabled)return;
+ const token=localPilotToken();if(!token)return;
+ pilotBusy=true;refreshPilot();pilotMessage("Requesting real server push…");
+ try{
+  const response=await pilotPost("/v1/test",{},token);
+  if(response.ok!==true)throw Error("Push not confirmed");
+  pilotMessage("Server accepted the test push. Check your iPhone banner or Notification Center.");
+ }catch(e){
+  pilotMessage(e.status===429?"Wait at least one minute between server tests.":e.status===410?"This subscription expired. Remove the device and register again.":e.status===401?"Device registration was not recognized. Verify your enrollment key and register again.":e.status===502?"Push provider did not accept the test. Check the Worker logs or try again after one minute.":"Server test failed or is not available yet. Try again after one minute.")
+ }finally{pilotBusy=false;refreshPilot()}
+}
+async function schedulePilotTest(){
+ if(!pilotAllowed()||!pilotCanPush()||pilotBusy||$("pilotScheduleTest").disabled)return;
+ const token=localPilotToken();if(!token)return;
+ if(!window.confirm("Schedule one generic background test? Use this only after the development scheduler has been enabled."))return;
+ pilotBusy=true;refreshPilot();pilotMessage("Queuing the background test…");
+ try{
+  const result=await pilotPost("/v1/test/schedule",{},token);
+  if(result.ok!==true||!Number.isSafeInteger(result.due))throw Error("Test not confirmed");
+  if(result.due<Date.now())pilotMessage("A previous test is still pending. Cancel it before scheduling a new test.");
+  else pilotMessage("Test queued for about "+new Date(result.due).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+". Close the app and lock your phone. Delivery may take another minute or longer.");
+ }catch(e){pilotMessage(e.status===401?"Device registration was not recognized. Register again.":"Test could not be confirmed. Check the development deployment and try again.")}
+ finally{pilotBusy=false;refreshPilot()}
+}
+async function cancelPilotTest(){
+ if(!pilotAllowed()||pilotBusy)return;const token=localPilotToken();if(!token)return;
+ pilotBusy=true;refreshPilot();pilotMessage("Canceling pending test…");
+ try{
+  const result=await pilotPost("/v1/test/cancel",{},token);if(result.ok!==true)throw Error("Cancellation not confirmed");
+  pilotMessage("Pending test canceled. A push already accepted by the provider may still arrive.");
+ }catch{pilotMessage("Cancellation not confirmed. Check connection and retry.")}
+ finally{pilotBusy=false;refreshPilot()}
+}
+async function disablePilot(){
+ if(!pilotAllowed()||pilotBusy)return;const token=localPilotToken();if(!token)return;
+ clearPilot();pilotBusy=true;refreshPilot();pilotMessage("Removing this device…");
+ try{
+  try{const result=await pilotPost("/v1/disable",{},token);if(result.ok!==true)throw Error("Removal not confirmed.")}catch(e){if(e.status!==401)throw e}
+  const registration=await notificationWorker();const subscription=await registration.pushManager.getSubscription();
+  if(subscription)await subscription.unsubscribe();
+  localStorage.removeItem(PILOT_REGISTERED);localStorage.removeItem(PILOT_TOKEN);localStorage.removeItem(PILOT_SYNC_MODE);calendarSyncMessage("Calendar sync is off.");
+  pilotMessage("Device removed. Calendar alerts remain available.");
+ }catch{pilotMessage("Removal not confirmed. Check the connection and retry before clearing app data.")}
+ finally{pilotBusy=false;refreshPilot()}
+}
 
-    <section id="view-calendar" style="display:grid;gap:14px;">
-      <div class="card banner" id="next-banner"></div>
 
-      <div class="card">
-        <div class="cal-controls">
-          <button onclick="shiftMonth(-1)">Prev</button>
-          <strong id="month-label"></strong>
-          <button onclick="shiftMonth(1)">Next</button>
-        </div>
-        <div class="grid" id="calendar-grid"></div>
-      </div>
+let calendarSyncBusy=false,calendarSyncAgain=false,calendarSyncText="",calendarSyncWarning=false;
+function calendarSyncMode(){if(!pilotAllowed())return "off";try{const mode=localStorage.getItem(PILOT_SYNC_MODE);return mode==="on"||mode==="off-pending"?mode:"off"}catch{return "off"}}
+function calendarRegistered(){try{return /^[A-Za-z0-9_-]{43}$/.test(localPilotToken())&&localStorage.getItem(PILOT_REGISTERED)==="yes"}catch{return false}}
+function calendarSyncMessage(message,warn=false){calendarSyncText=message;calendarSyncWarning=warn;refreshCalendarSyncControls()}
+function refreshCalendarSyncControls(){
+ if(!pilotAllowed())return;const mode=calendarSyncMode(),registered=calendarRegistered();
+ $("pilotDisable").disabled=pilotBusy||calendarSyncBusy||!localPilotToken();
+ $("calendarSyncEnable").disabled=pilotBusy||calendarSyncBusy||!registered||!pilotCanPush()||mode==="on";
+ $("calendarSyncDisable").disabled=pilotBusy||calendarSyncBusy||!localPilotToken()||mode==="off";
+ $("calendarSyncNow").disabled=pilotBusy||calendarSyncBusy||!localPilotToken()||mode==="off";
+ const message=calendarSyncText||(mode==="on"?"Calendar sync enabled; checking pending reminders.":mode==="off-pending"?"Cancellation pending — reconnect to finish.":"Calendar sync is off.");
+ $("calendarSyncStatus").textContent=message;$("settingsSyncSummary").hidden=false;$("settingsSyncSummary").textContent=message;
+ $("calendarSyncWarning").hidden=!calendarSyncWarning;$("calendarSyncWarning").textContent=calendarSyncWarning?message:"";
+}
+function reminderDue(d,r){return new Date(plus(d,-r.days)+"T"+r.time+":00").getTime()}
+async function calendarJobs(entries,token,at=Date.now()){
+ const eligible=[];let outside=0;
+ for(const [d,list] of Object.entries(entries))for(const event of list){
+  if(!validReminder(event.reminder)||!["planned","requested","approved"].includes(event.status))continue;
+  const due=reminderDue(d,event.reminder);
+  if(!Number.isFinite(due)||due<=at-86390000)continue;
+  if(due>at+365*86400000){outside++;continue}
+  eligible.push({id:event.id,due});
+ }
+ // Keep recent due times to avoid canceling a leased/retrying notification on resync.
+ eligible.sort((a,b)=>a.due-b.due||a.id.localeCompare(b.id));
+ const selected=eligible.slice(0,60);
+ const jobs=await Promise.all(selected.map(async e=>{
+  const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token+"\0"+e.id)));
+  return {id:pilotEncode(digest),due:e.due};
+ }));
+ return {jobs,omitted:eligible.length-selected.length+outside};
+}
+async function requestCalendarSync(){
+ if(!pilotAllowed()||calendarSyncMode()==="off")return;
+ if(calendarSyncBusy){calendarSyncAgain=true;return}
+ const token=localPilotToken();
+ if(!token){calendarSyncMessage("Calendar sync is not confirmed. Register this device again.",true);return}
+ calendarSyncBusy=true;
+ try{
+  do{
+   calendarSyncAgain=false;const mode=calendarSyncMode();if(mode==="off"||token!==localPilotToken())break;
+   if(mode==="on"&&(!calendarRegistered()||!pilotCanPush())){calendarSyncMessage("Calendar reminders not synced. Restore notification permission and registration.",true);break}
+   if(mode==="on"&&(typeof storageIssue!=="undefined"&&storageIssue)){calendarSyncMessage("Calendar storage is unavailable. Pending server reminders were not changed; restore your calendar before syncing.",true);break}
+   calendarSyncMessage(mode==="on"?"Syncing calendar reminders…":"Canceling pending calendar reminders…");
+   let prepared={jobs:[],omitted:0};
+   if(mode==="on")prepared=await calendarJobs(state.entries,token);
+   if(mode!==calendarSyncMode()||token!==localPilotToken()){calendarSyncAgain=true;continue}
+   const result=await pilotPost("/v1/schedule",{jobs:prepared.jobs},token);
+   if(result.ok!==true||!Number.isInteger(result.count)||result.count<0)throw Error("Sync not confirmed");
+   if(mode!==calendarSyncMode()||token!==localPilotToken()){calendarSyncAgain=true;continue}
+   if(mode==="off-pending"){if(result.count!==0)throw Error("Cancellation not confirmed");localStorage.setItem(PILOT_SYNC_MODE,"off");calendarSyncMessage("Calendar sync off. Pending calendar reminders canceled. Already sent notifications cannot be recalled.")}
+   else calendarSyncMessage(result.count+" pending calendar reminder"+(result.count===1?"":"s")+" synced."+ (prepared.omitted?" "+prepared.omitted+" outside the current 60-reminder / one-year pilot window; reopen or sync to refresh.":""));
+  }while(calendarSyncAgain);
+ }catch(e){calendarSyncMessage(e.status===401?"Server no longer recognizes this device. Verify enrollment and register again.":"Calendar reminder sync not confirmed. Previous server reminders may still arrive. Reconnect and tap Sync now.",true)}
+ finally{calendarSyncBusy=false;refreshCalendarSyncControls();if(calendarSyncAgain){calendarSyncAgain=false;requestCalendarSync()}}
+}
+async function enableCalendarSync(){
+ if(!pilotAllowed()||!calendarRegistered()||!pilotCanPush()||calendarSyncBusy)return;
+ if(!window.confirm("Enable automatic push reminders on this device for events you explicitly select? Only opaque reminder IDs and UTC delivery times are sent to the development server."))return;
+ try{localStorage.setItem(PILOT_SYNC_MODE,"on")}catch{calendarSyncMessage("Unable to save this device's opt-in. Sync remains off.",true);return}
+ await requestCalendarSync();
+}
+async function disableCalendarSync(){
+ if(!pilotAllowed()||!localPilotToken()||calendarSyncBusy)return;
+ if(!window.confirm("Disable calendar reminder sync and cancel pending calendar reminders on this device?"))return;
+ try{localStorage.setItem(PILOT_SYNC_MODE,"off-pending")}catch{calendarSyncMessage("Could not save the cancellation request. Try again.",true);return}
+ await requestCalendarSync();
+}
 
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h3 id="day-title" style="margin:0;"></h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button onclick="exportDayIcs()">Export Day .ics Alert</button>
-            <button onclick="shareDaySms()">Text Reminder (sms:)</button>
-          </div>
-        </div>
+function isAppleMobile(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+function isInstalled(){return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
+function refreshPush(){
+ $("scheduledDeliveryHeading").textContent=pilotAllowed()?"Scheduled delivery: calendar opt-in required":"Automatic push reminders are not available here";
+ $("scheduledDeliveryDescription").textContent=pilotAllowed()?"Use calendar sync below to activate individual event reminders on this registered device. Calendar alerts remain available.":"Use Add to calendar to import reminders into your calendar app. Local test notifications remain available on supported devices.";
+ const installNeeded=isAppleMobile()&&!isInstalled(),supported=pushSupport()&&!installNeeded,permission=supported?Notification.permission:"unavailable";
+ $("pushStatus").textContent=installNeeded?"Install on your Home Screen first to enable iPhone notifications.":!supported?"Notifications are unavailable in this browser or preview. Open in a supported browser over HTTPS.":permission==="granted"?"Device permission granted. Send a test alert below.":permission==="denied"?"Notifications blocked. Change permission in your browser or device settings.":"Notifications are not enabled yet.";
+ $("enablePush").disabled=!supported||permission!=="default";$("testPush").disabled=!supported||permission!=="granted";
+ $("pushCalendar").disabled=!(state.entries[selected]||[]).some(e=>e.status!=="denied");refreshPilot();
+}
+function pushResult(message){$("pushResult").textContent=message;$("pushResult").hidden=false}
+function openPush(){ $("pushResult").hidden=true;refreshPush();initialPilot();$("pushDialog").showModal() }
+async function enableDevicePush(){
+ if(!pushSupport()||(isAppleMobile()&&!isInstalled()))return;
+ try{await Notification.requestPermission();refreshPush();if(Notification.permission==="granted")pushResult("Permission granted. Use Send test notification to verify delivery.")}
+ catch{pushResult("Permission request failed. Check your browser or device settings.")}
+}
+async function notificationWorker(){
+ await navigator.serviceWorker.register("./sw.js",{scope:"./"});
+ let timer;try{return await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Service worker activation timed out")),10000)})])}finally{clearTimeout(timer)}
+}
+async function testDevicePush(){
+ if(!pushSupport()||Notification.permission!=="granted")return;
+ $("testPush").disabled=true;pushResult("Sending a test notification…");
+ try{const worker=await notificationWorker();await worker.showNotification("DigitalKontacts",{body:"Test alert — notifications are working on this device.",tag:"dk-test",icon:"./icon.svg"});pushResult("Test notification requested. Check Notification Center or your device banner.")}
+ catch{pushResult("Could not display the test notification. Check permission and reopen the installed app; calendar alerts remain available.")}
+ finally{refreshPush()}
+}
+function openShare(rows){const usable=rows.filter(e=>e.status!=="denied");if(!usable.length){toast("No active events to share.");return}
+const actions=$("shareActions");$("shareTitle").textContent="Add to calendar";$("shareIntro").textContent=usable.length+" event"+(usable.length===1?"":"s")+" · Calendar export";$("shareText").value=reminderText(usable);replace(actions);
+actions.append(button("Share calendar file (.ics)",()=>{
+let file;try{file=new File([buildIcs(usable)],"digitalkontacts-"+today()+".ics",{type:"text/calendar"})}catch{exportIcs(usable);return}
+nativeShare({files:[file]},()=>{exportIcs(usable);$("shareHelp").textContent="File sharing is unavailable. Downloaded the calendar file; share it from Files or attach it in Mail."})
+},"primary"),button("Download calendar file",()=>exportIcs(usable)));
+for(const e of usable.slice(0,20)){const link=el("a","",usable.length===1?"Open in Google Calendar":"Google Calendar: "+eventTitle(e));link.href=googleLink(e);link.target="_blank";link.rel="noopener noreferrer";link.addEventListener("click",ev=>{if(!confirm("Open Google Calendar with this event's date, title and note?"))ev.preventDefault()});actions.append(link)}
+if(usable.length>20)actions.append(el("small","","Bulk file export includes all events; Google links show the first 20."));
+$("shareHelp").textContent="Apple Calendar: share the .ics file to Mail and open the attachment, if your device offers Add to Calendar. If it doesn't, create the event in Apple Calendar using the details below. Google event links open a draft; set your alert and save. Exported alerts depend on the calendar app. No automatic sync."
 
-        <div class="form-grid">
-          <label style="display:grid;gap:4px;">
-            <span class="muted">Type</span>
-            <select id="entry-type">
-              <option value="pto">PTO (Deducts)</option>
-              <option value="sick">Sick (Deducts)</option>
-              <option value="unpaid">Unpaid Off</option>
-              <option value="holiday">Paid Holiday (No PTO Deduction)</option>
-              <option value="unpaid_holiday">Unpaid Holiday (Reminder)</option>
-              <option value="school_holiday">School Holiday / Kids Off (Reminder)</option>
-            </select>
-          </label>
-          <label style="display:grid;gap:4px;">
-            <span class="muted">Hours (0 for reminders)</span>
-            <input id="entry-hours" type="number" step="any" min="0" value="10" />
-          </label>
-          <label style="display:grid;gap:4px;">
-            <span class="muted">Note / Label</span>
-            <input id="entry-note" type="text" placeholder="Christmas, MLK Day, School Break..." />
-          </label>
-          <div style="display:flex;align-items:flex-end;">
-            <button class="primary" style="width:100%;" onclick="addEntry()">Save to Day</button>
-          </div>
-        </div>
+actions.append(button("Copy event details",copyDetails));$("shareDialog").showModal()}
 
-        <div class="chips">
-          <button class="chip" onclick="setHoursPreset(0)">0h Marker</button>
-          <button class="chip" onclick="setHoursPreset('shift')">Shift</button>
-          <button class="chip" onclick="setHoursPreset('half')">Half</button>
-          <button class="chip" onclick="setHoursPreset(4)">4h</button>
-          <button class="chip" onclick="setHoursPreset(8)">8h</button>
-          <button class="chip" onclick="setHoursPreset(10)">10h</button>
-          <button class="chip" onclick="setHoursPreset(12)">12h</button>
-        </div>
-
-        <p class="muted" id="deduction-preview" style="margin:8px 0 0;"></p>
-        <div class="list" id="day-entries"></div>
-      </div>
-    </section>
-
-    <section id="view-upcoming" class="card hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <h3 style="margin:0;">Upcoming Reminders & Holidays</h3>
-        <button class="primary" onclick="exportAllIcs()">Export Filtered (.ics)</button>
-      </div>
-      <div class="filter-row">
-        <span class="muted">Filter:</span>
-        <select id="upcoming-filter" onchange="renderUpcoming()">
-          <option value="all">All Upcoming</option>
-          <option value="school_holiday">School Holidays Only</option>
-          <option value="holiday">Paid Holidays Only</option>
-          <option value="unpaid_holiday">Unpaid Holidays Only</option>
-          <option value="pto">PTO Only</option>
-          <option value="sick">Sick Only</option>
-          <option value="unpaid">Unpaid Off Only</option>
-        </select>
-      </div>
-      <div class="list" id="upcoming-list"></div>
-    </section>
-
-    <section id="view-settings" class="card hidden">
-      <h3 style="margin-top:0;">Balances, Presets & Backup</h3>
-      <div class="form-grid">
-        <label style="display:grid;gap:4px;">
-          <span class="muted">Annual PTO Hours</span>
-          <input id="cfg-pto" type="number" step="any" min="0" />
-        </label>
-        <label style="display:grid;gap:4px;">
-          <span class="muted">Annual Sick Hours</span>
-          <input id="cfg-sick" type="number" step="any" min="0" />
-        </label>
-        <label style="display:grid;gap:4px;">
-          <span class="muted">Default Shift Hours</span>
-          <input id="cfg-shift" type="number" step="any" min="0" />
-        </label>
-        <label style="display:grid;gap:4px;">
-          <span class="muted">Reminder Lead (Days)</span>
-          <input id="cfg-lead" type="number" min="1" max="60" />
-        </label>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-        <button class="primary" onclick="saveSettings()">Save Settings</button>
-        <button onclick="seedPresets()">Load 2026–2027 Holiday & School Presets</button>
-        <button onclick="exportJson()">Backup JSON</button>
-        <button onclick="document.getElementById('import-file').click()">Restore JSON</button>
-        <button class="danger" onclick="resetAll()">Reset All Data</button>
-        <input id="import-file" type="file" accept="application/json" class="hidden" onchange="importJson(event)" />
-      </div>
-      <p class="muted" id="settings-summary" style="margin-top:12px;"></p>
-    </section>
-  </main>
-
-  <script>
-    const STORAGE_KEY = "digitalkontacts_multi_year_v2";
-    const memoryFallback = {};
-
-    const TYPE_LABELS = {
-      pto: "PTO",
-      sick: "Sick",
-      unpaid: "Unpaid",
-      holiday: "Paid Holiday",
-      unpaid_holiday: "Unpaid Holiday",
-      school_holiday: "School Holiday"
-    };
-
-    const PRESET_DATES_2026_2027 = [
-      { date: "2026-12-25", type: "holiday", hours: 0, note: "Christmas Day (Company Paid)" },
-      { date: "2027-01-01", type: "holiday", hours: 0, note: "New Year's Day (Company Paid)" },
-      { date: "2027-01-18", type: "school_holiday", hours: 0, note: "MLK Jr. Day — School Closed" },
-      { date: "2027-02-15", type: "school_holiday", hours: 0, note: "Presidents' Day — School Closed" },
-      { date: "2027-05-31", type: "holiday", hours: 0, note: "Memorial Day (Company Paid)" },
-      { date: "2027-07-05", type: "holiday", hours: 0, note: "Independence Day Observed (Company Paid)" },
-      { date: "2027-09-06", type: "holiday", hours: 0, note: "Labor Day (Company Paid)" },
-      { date: "2027-11-25", type: "holiday", hours: 0, note: "Thanksgiving (Company Paid)" },
-      { date: "2027-11-26", type: "holiday", hours: 0, note: "Day After Thanksgiving (Company Paid)" },
-      { date: "2027-12-24", type: "unpaid_holiday", hours: 0, note: "Christmas Eve (Check Policy)" }
-    ];
-
-    function readStore() {
-      try { return localStorage.getItem(STORAGE_KEY); } catch { return memoryFallback[STORAGE_KEY] || null; }
-    }
-    function writeStore(val) {
-      try { localStorage.setItem(STORAGE_KEY, val); } catch { memoryFallback[STORAGE_KEY] = val; }
-    }
-
-    function todayIso() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-
-    const defaultState = {
-      settings: { ptoAllowance: 160, sickAllowance: 56, shiftHours: 10, leadDays: 7 },
-      entries: {}
-    };
-
-    let state = loadState();
-    let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-    let selectedDate = todayIso();
-
-    function loadState() {
-      try {
-        const raw = readStore();
-        if (!raw) return structuredClone(defaultState);
-        const parsed = JSON.parse(raw);
-        return {
-          settings: { ...defaultState.settings, ...(parsed.settings || {}) },
-          entries: parsed.entries || {}
-        };
-      } catch {
-        return structuredClone(defaultState);
-      }
-    }
-
-    function saveState() {
-      writeStore(JSON.stringify(state));
-      renderAll();
-    }
-
-    function fmt(n) {
-      const rounded = Math.round(n * 1000) / 1000;
-      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
-    }
-
-    function computeTotals() {
-      let usedPto = 0, usedSick = 0, usedUnpaid = 0, holidayCount = 0, schoolCount = 0;
-      for (const list of Object.values(state.entries)) {
-        for (const item of list) {
-          const h = Number(item.hours) || 0;
-          if (item.type === "pto") usedPto += h;
-          else if (item.type === "sick") usedSick += h;
-          else if (item.type === "unpaid") usedUnpaid += h;
-          else if (item.type === "holiday" || item.type === "unpaid_holiday") holidayCount += 1;
-          else if (item.type === "school_holiday") schoolCount += 1;
-        }
-      }
-      return {
-        usedPto,
-        usedSick,
-        usedUnpaid,
-        holidayCount,
-        schoolCount,
-        remPto: state.settings.ptoAllowance - usedPto,
-        remSick: state.settings.sickAllowance - usedSick
-      };
-    }
-
-    function switchTab(tab) {
-      for (const t of ["calendar", "upcoming", "settings"]) {
-        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-        document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
-      }
-      if (tab === "settings") syncSettingsInputs();
-    }
-
-    function shiftMonth(delta) {
-      currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + delta, 1);
-      renderCalendar();
-    }
-
-    function onTypeChange() {
-      const type = document.getElementById("entry-type").value;
-      const hoursInput = document.getElementById("entry-hours");
-      if (type === "holiday" || type === "unpaid_holiday" || type === "school_holiday") {
-        hoursInput.value = 0;
-      } else if (Number(hoursInput.value) === 0) {
-        hoursInput.value = state.settings.shiftHours;
-      }
-      updatePreview();
-    }
-
-    function setHoursPreset(preset) {
-      const input = document.getElementById("entry-hours");
-      if (preset === "shift") input.value = state.settings.shiftHours;
-      else if (preset === "half") input.value = state.settings.shiftHours / 2;
-      else input.value = preset;
-      updatePreview();
-    }
-
-    function updatePreview() {
-      const type = document.getElementById("entry-type").value;
-      const hours = Number(document.getElementById("entry-hours").value) || 0;
-      const t = computeTotals();
-      if (type === "pto") {
-        document.getElementById("deduction-preview").textContent =
-          `Preview: -${fmt(hours)}h PTO -> ${fmt(t.remPto - hours)}h remaining`;
-      } else if (type === "sick") {
-        document.getElementById("deduction-preview").textContent =
-          `Preview: -${fmt(hours)}h Sick -> ${fmt(t.remSick - hours)}h remaining`;
-      } else if (type === "unpaid") {
-        document.getElementById("deduction-preview").textContent =
-          `Preview: +${fmt(hours)}h Unpaid Off (no PTO/Sick deduction)`;
-      } else {
-        document.getElementById("deduction-preview").textContent =
-          `Preview: ${TYPE_LABELS[type]} reminder (${fmt(hours)}h) — does NOT deduct PTO or Sick`;
-      }
-    }
-
-    function addEntry() {
-      const type = document.getElementById("entry-type").value;
-      const hours = Number(document.getElementById("entry-hours").value);
-      const note = document.getElementById("entry-note").value.trim();
-      if (!Number.isFinite(hours) || hours < 0) return;
-      state.entries[selectedDate] = state.entries[selectedDate] || [];
-      state.entries[selectedDate].push({
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
-        type,
-        hours,
-        note
-      });
-      document.getElementById("entry-note").value = "";
-      saveState();
-    }
-
-    function removeEntry(dateStr, id) {
-      if (!state.entries[dateStr]) return;
-      state.entries[dateStr] = state.entries[dateStr].filter((x) => x.id !== id);
-      if (!state.entries[dateStr].length) delete state.entries[dateStr];
-      saveState();
-    }
-
-    function seedPresets() {
-      let added = 0;
-      for (const p of PRESET_DATES_2026_2027) {
-        state.entries[p.date] = state.entries[p.date] || [];
-        const exists = state.entries[p.date].some((e) => e.type === p.type && e.note === p.note);
-        if (!exists) {
-          state.entries[p.date].push({
-            id: `preset-${p.date}-${p.type}-${added}`,
-            type: p.type,
-            hours: p.hours,
-            note: p.note
-          });
-          added += 1;
-        }
-      }
-      saveState();
-      syncSettingsInputs();
-      alert(added ? `Added ${added} holiday & school presets.` : "Presets were already loaded.");
-    }
-
-    function renderBalances() {
-      const t = computeTotals();
-      const pills = document.getElementById("balance-pills");
-      pills.innerHTML = `
-        <span class="pill ${t.remPto < 0 ? "over" : ""}">PTO: ${fmt(t.remPto)}h left (${fmt(t.usedPto)}/${fmt(state.settings.ptoAllowance)}h)</span>
-        <span class="pill ${t.remSick < 0 ? "over" : ""}">Sick: ${fmt(t.remSick)}h left (${fmt(t.usedSick)}/${fmt(state.settings.sickAllowance)}h)</span>
-        <span class="pill">Unpaid: ${fmt(t.usedUnpaid)}h</span>
-        <span class="pill">Holidays: ${t.holidayCount}</span>
-        <span class="pill">School Off: ${t.schoolCount}</span>
-      `;
-    }
-
-    function renderBanner() {
-      const today = todayIso();
-      const upcoming = [];
-      for (const [dateStr, list] of Object.entries(state.entries)) {
-        if (dateStr >= today && list.length) {
-          const daysAway = Math.round((new Date(dateStr + "T00:00:00") - new Date(today + "T00:00:00")) / 86400000);
-          upcoming.push({ dateStr, daysAway, list });
-        }
-      }
-      upcoming.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
-      const banner = document.getElementById("next-banner");
-      if (!upcoming.length) {
-        banner.innerHTML = `<div><strong>Next Reminder:</strong> None scheduled yet.</div><span class="muted">Click any day or load presets in Settings & Backup.</span>`;
-        return;
-      }
-      const next = upcoming[0];
-      const summary = next.list.map((e) => `${TYPE_LABELS[e.type] || e.type}${e.hours ? ` ${fmt(e.hours)}h` : ""}`).join(", ");
-      const when = next.daysAway === 0 ? "Today" : next.daysAway === 1 ? "Tomorrow" : `In ${next.daysAway} days`;
-      const soon = next.daysAway <= state.settings.leadDays ? " (Reminder window)" : "";
-      banner.innerHTML = `
-        <div><strong>Next Reminder:</strong> ${next.dateStr} — ${summary} <span class="muted">${soon}</span></div>
-        <button onclick="selectedDate='${next.dateStr}';renderDay();renderCalendar();">${when}</button>
-      `;
-    }
-
-    function renderCalendar() {
-      const y = currentMonth.getFullYear();
-      const m = currentMonth.getMonth();
-      document.getElementById("month-label").textContent =
-        currentMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-
-      const firstDow = new Date(y, m, 1).getDay();
-      const daysInMonth = new Date(y, m + 1, 0).getDate();
-      const prevDays = new Date(y, m, 0).getDate();
-
-      const grid = document.getElementById("calendar-grid");
-      grid.innerHTML = "";
-      for (const d of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
-        const el = document.createElement("div");
-        el.className = "dow";
-        el.textContent = d;
-        grid.appendChild(el);
-      }
-
-      const cells = [];
-      for (let i = firstDow - 1; i >= 0; i--) {
-        cells.push({ date: new Date(y, m - 1, prevDays - i), muted: true });
-      }
-      for (let d = 1; d <= daysInMonth; d++) {
-        cells.push({ date: new Date(y, m, d), muted: false });
-      }
-      while (cells.length % 7 !== 0) {
-        const nextDay = cells.length - (firstDow + daysInMonth) + 1;
-        cells.push({ date: new Date(y, m + 1, nextDay), muted: true });
-      }
-
-      for (const c of cells) {
-        const iso = `${c.date.getFullYear()}-${String(c.date.getMonth() + 1).padStart(2, "0")}-${String(c.date.getDate()).padStart(2, "0")}`;
-        const list = state.entries[iso] || [];
-        const btn = document.createElement("button");
-        btn.className = `day ${c.muted ? "muted" : ""} ${iso === selectedDate ? "selected" : ""}`;
-        btn.onclick = () => { selectedDate = iso; renderDay(); renderCalendar(); };
-        btn.innerHTML = `<span class="day-num">${c.date.getDate()}</span>` +
-          list.slice(0, 2).map((e) => {
-            const label = TYPE_LABELS[e.type] || e.type.toUpperCase();
-            const suffix = e.hours ? ` ${fmt(e.hours)}h` : "";
-            return `<span class="tag ${e.type}">${label}${suffix}</span>`;
-          }).join("") +
-          (list.length > 2 ? `<span class="muted">+${list.length - 2} more</span>` : "");
-        grid.appendChild(btn);
-      }
-    }
-
-    function renderDay() {
-      document.getElementById("day-title").textContent = `Schedule for ${selectedDate}`;
-      const list = state.entries[selectedDate] || [];
-      const container = document.getElementById("day-entries");
-      container.innerHTML = list.length ? "" : `<p class="muted">No entries or reminders for this date.</p>`;
-      for (const item of list) {
-        const row = document.createElement("div");
-        row.className = "row";
-        row.innerHTML = `
-          <div><strong>${TYPE_LABELS[item.type] || item.type}</strong>${item.hours ? ` — ${fmt(item.hours)}h` : ""} ${item.note ? `<span class="muted">(${item.note})</span>` : ""}</div>
-          <button class="danger" onclick="removeEntry('${selectedDate}','${item.id}')">Remove</button>
-        `;
-        container.appendChild(row);
-      }
-      updatePreview();
-    }
-
-    function getFilteredUpcoming() {
-      const filter = document.getElementById("upcoming-filter").value;
-      const today = todayIso();
-      const rows = [];
-      for (const [dateStr, list] of Object.entries(state.entries)) {
-        if (dateStr >= today) {
-          for (const e of list) {
-            if (filter === "all" || e.type === filter) rows.push({ dateStr, ...e });
-          }
-        }
-      }
-      rows.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
-      return rows;
-    }
-
-    function renderUpcoming() {
-      const rows = getFilteredUpcoming();
-      const box = document.getElementById("upcoming-list");
-      box.innerHTML = rows.length ? "" : `<p class="muted">No matching upcoming reminders.</p>`;
-      for (const r of rows) {
-        const div = document.createElement("div");
-        div.className = "row";
-        div.innerHTML = `<div><strong>${r.dateStr}</strong> — ${TYPE_LABELS[r.type] || r.type}${r.hours ? ` ${fmt(r.hours)}h` : ""} ${r.note ? `<span class="muted">• ${r.note}</span>` : ""}</div>`;
-        box.appendChild(div);
-      }
-    }
-
-    function syncSettingsInputs() {
-      document.getElementById("cfg-pto").value = state.settings.ptoAllowance;
-      document.getElementById("cfg-sick").value = state.settings.sickAllowance;
-      document.getElementById("cfg-shift").value = state.settings.shiftHours;
-      document.getElementById("cfg-lead").value = state.settings.leadDays;
-      const t = computeTotals();
-      document.getElementById("settings-summary").textContent =
-        `Used: ${fmt(t.usedPto)}h PTO, ${fmt(t.usedSick)}h Sick, ${fmt(t.usedUnpaid)}h Unpaid • ${t.holidayCount} Holidays • ${t.schoolCount} School Off.`;
-    }
-
-    function saveSettings() {
-      state.settings.ptoAllowance = Math.max(0, Number(document.getElementById("cfg-pto").value) || 0);
-      state.settings.sickAllowance = Math.max(0, Number(document.getElementById("cfg-sick").value) || 0);
-      state.settings.shiftHours = Math.max(0, Number(document.getElementById("cfg-shift").value) || 0);
-      state.settings.leadDays = Math.max(1, Number(document.getElementById("cfg-lead").value) || 7);
-      saveState();
-      syncSettingsInputs();
-    }
-
-    function buildIcs(items) {
-      const lines = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//DigitalKontacts//Multi-Year PTO//EN"
-      ];
-      for (const it of items) {
-        const d = it.dateStr.replaceAll("-", "");
-        const label = TYPE_LABELS[it.type] || it.type;
-        lines.push(
-          "BEGIN:VEVENT",
-          `UID:${it.dateStr}-${it.id}@digitalkontacts`,
-          `DTSTART;VALUE=DATE:${d}`,
-          `SUMMARY:DigitalKontacts ${label}${it.hours ? ` (${fmt(it.hours)}h)` : ""}`,
-          `DESCRIPTION:${(it.note || label).replace(/\r?\n/g, " ")}`,
-          "BEGIN:VALARM",
-          "ACTION:DISPLAY",
-          "DESCRIPTION:Upcoming calendar reminder",
-          "TRIGGER:-P1D",
-          "END:VALARM",
-          "END:VEVENT"
-        );
-      }
-      lines.push("END:VCALENDAR");
-      return lines.join("\r\n");
-    }
-
-    function downloadFile(filename, content, mime) {
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    function exportDayIcs() {
-      const list = state.entries[selectedDate] || [];
-      if (!list.length) return;
-      downloadFile(`digitalkontacts-${selectedDate}.ics`, buildIcs(list.map((e) => ({ ...e, dateStr: selectedDate }))), "text/calendar");
-    }
-
-    function exportAllIcs() {
-      const rows = getFilteredUpcoming();
-      if (!rows.length) return;
-      downloadFile("digitalkontacts-reminders.ics", buildIcs(rows), "text/calendar");
-    }
-
-    function shareDaySms() {
-      const list = state.entries[selectedDate] || [];
-      const summary = list.length
-        ? list.map((e) => `${TYPE_LABELS[e.type] || e.type}${e.hours ? ` ${fmt(e.hours)}h` : ""}${e.note ? ` (${e.note})` : ""}`).join(", ")
-        : "No entries logged";
-      const body = encodeURIComponent(`DigitalKontacts reminder for ${selectedDate}: ${summary}`);
-      window.location.href = `sms:?body=${body}`;
-    }
-
-    function exportJson() {
-      downloadFile("digitalkontacts-backup.json", JSON.stringify(state, null, 2), "application/json");
-    }
-
-    function importJson(ev) {
-      const file = ev.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          state = {
-            settings: { ...defaultState.settings, ...(parsed.settings || {}) },
-            entries: parsed.entries || {}
-          };
-          saveState();
-          syncSettingsInputs();
-        } catch {
-          alert("Invalid JSON backup file.");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function resetAll() {
-      if (!confirm("Clear all scheduled entries, holidays, and school reminders?")) return;
-      state = structuredClone(defaultState);
-      saveState();
-      syncSettingsInputs();
-    }
-
-    document.getElementById("entry-type").addEventListener("change", onTypeChange);
-    document.getElementById("entry-hours").addEventListener("input", updatePreview);
-
-    function renderAll() {
-      renderBalances();
-      renderBanner();
-      renderCalendar();
-      renderDay();
-      renderUpcoming();
-    }
-
-    renderAll();
-  </script>
-</body>
-</html>
+function restoreData(raw){const imported=normalize(raw);if(!confirm("Replace your 2.0 calendar with this backup ("+Object.values(imported.entries).flat().length+" events)? Download your current backup first if needed. If calendar sync is enabled, queued reminders will be replaced on the next successful sync."))return;state=imported;blockSave=false;undo=null;theme();save("Backup restored.");syncSettings()}
+for(const [id,symbol,label] of pages){const b=button("",()=>nav(id),"navbtn");b.id="nav-"+id;b.append(el("span","navicon",symbol),el("span","",label));$("nav").append(b)}
+options($("type"),Object.entries(TYPES).map(([k,v])=>[k,v[0]]),"pto");options($("filter"),[["all","All categories"],...Object.entries(TYPES).map(([k,v])=>[k,v[0]])],"all");
+["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach((d,i)=>{const l=el("label"),c=el("input");c.type="checkbox";c.value=i;l.append(c,d);$("weekdays").append(l)});
+templates.forEach(([d,t,n],i)=>{const l=el("label"),c=el("input");c.type="checkbox";c.value=i;l.append(c,el("span","",d+" · "+n));$("presets").append(l)});
+$("today").onclick=()=>{selected=today();month=selected.slice(0,7);nav("home")};$("add").onclick=()=>openEdit(selected);$("dayadd").onclick=()=>openEdit(selected);$("allup").onclick=()=>{$("period").value="upcoming";nav("calendarView")};$("prev").onclick=()=>changeMonth(-1);$("next").onclick=()=>changeMonth(1);
+$("jump").onclick=()=>{$("jumpdate").value=selected;$("jumpdialog").showModal()};$("closejump").onclick=()=>$("jumpdialog").close();$("jumpform").onsubmit=e=>{e.preventDefault();if(validDate($("jumpdate").value)){selectDay($("jumpdate").value);$("jumpdialog").close()}};
+$("closeedit").onclick=()=>$("edit").close();$("type").onchange=()=>{$("hours").value=DEBIT.includes($("type").value)?state.settings.shiftHours:0;preview()};for(const id of ["date","hours","status"])$(id).oninput=()=>{preview();refreshEventReminder()};for(const id of ["eventReminderEnabled","eventReminderDays","eventReminderTime"])$(id).oninput=refreshEventReminder;
+$("hourchips").onclick=e=>{const k=e.target.dataset.hours;if(k!==undefined){$("hours").value=k==="shift"?state.settings.shiftHours:k==="half"?state.settings.shiftHours/2:k;preview()}};
+$("entryform").onsubmit=e=>{e.preventDefault();const d=$("date").value,type=$("type").value,h=Number($("hours").value),status=$("status").value,note=$("note").value.trim();if(!validDate(d)||!own(TYPES,type)||!num(h,0,24)||!STATUSES.includes(status)){toast("Check event details.");return}let reminder;if(pilotAllowed()&&$("eventReminderEnabled").checked){reminder={days:Number($("eventReminderDays").value),time:$("eventReminderTime").value};if(!validReminder(reminder)){toast("Choose 0–60 days and a valid reminder time.");return}}else if(!pilotAllowed()&&editing)reminder=(state.entries[editing.date]||[]).find(x=>x.id===editing.id)?.reminder;if(editing){state.entries[editing.date]=state.entries[editing.date].filter(x=>x.id!==editing.id);if(!state.entries[editing.date].length)delete state.entries[editing.date]}const item={id:editing?.id||uid(),type,hours:h,status,note};if(reminder)item.reminder=reminder;(state.entries[d]??=[]).push(item);selected=d;month=d.slice(0,7);$("edit").close();undo=null;save("Event saved.")};
+for(const id of ["search","filter","period"])$(id).oninput=renderAgenda;
+$("dayics").onclick=()=>openShare((state.entries[selected]||[]).map(e=>({...e,date:selected})));$("exportagenda").onclick=()=>openShare(visibleAgenda().filter(e=>e.date>=today()));
+$("pilotVerify").onclick=verifyPilot;$("pilotRegister").onclick=registerPilot;$("pilotDisable").onclick=disablePilot;$("pilotServerTest").onclick=testPilotServer;$("pilotScheduleTest").onclick=schedulePilotTest;$("calendarSyncEnable").onclick=enableCalendarSync;$("calendarSyncDisable").onclick=disableCalendarSync;$("calendarSyncNow").onclick=()=>requestCalendarSync();$("pilotCancelTest").onclick=cancelPilotTest;$("pushDialog").addEventListener("close",clearPilot);$("daypush").onclick=openPush;$("settingspush").onclick=openPush;$("closePush").onclick=()=>$("pushDialog").close();$("enablePush").onclick=enableDevicePush;$("testPush").onclick=testDevicePush;$("pushCalendar").onclick=()=>{$("pushDialog").close();openShare((state.entries[selected]||[]).map(e=>({...e,date:selected}))) };$("closeShare").onclick=()=>$("shareDialog").close();
+$("planstart").value=today();$("planend").value=today();$("planhours").value=state.settings.shiftHours||10;for(const id of ["planstart","planend","planhours","plantype"])$(id).oninput=renderPlan;$("planSettings").onclick=()=>nav("settings");
+$("planform").onsubmit=e=>{e.preventDefault();const p=plan();if(p.error||!p.dates.length)return;for(const d of p.dates)(state.entries[d]??=[]).push({id:uid(),type:p.type,hours:p.h,status:"planned",note:$("plannote").value.trim()});undo=null;save("Saved "+p.dates.length+" planned days.");selected=p.dates[0];month=selected.slice(0,7);nav("home")};
+$("reportyear").onchange=()=>{reportYear=+$("reportyear").value;renderReports()};$("pattern").onchange=syncPattern;
+$("settingsform").onsubmit=e=>{e.preventDefault();const s=state.settings,pattern=$("pattern").value,weekdays=[...$("weekdays").querySelectorAll("input:checked")].map(x=>+x.value),hours=Number($("shifthours").value),lead=Number($("lead").value);if(!num(hours,.001,24)||!num(lead,0,60)||!Number.isInteger(lead)||pattern==="weekly"&&!weekdays.length){toast("Choose valid hours, lead time and workdays.");return}let anchor=$("anchor").value,on=Number($("on").value),off=Number($("off").value);if(pattern==="rotation"&&(!validDate(anchor)||!num(on,1,31)||!num(off,1,31)||!Number.isInteger(on)||!Number.isInteger(off))){toast("Check rotation details.");return}if(pattern!=="rotation"){anchor=s.anchor;on=s.on;off=s.off}Object.assign(s,{theme:$("theme").value,shiftHours:hours,leadDays:lead,pattern,weekdays,anchor,on,off});$("planhours").value=hours;theme();save("Preferences saved.")};
+$("allowyear").onchange=syncAllow;$("allowform").onsubmit=e=>{e.preventDefault();const y=$("allowyear").value,a={pto:Number($("ptoallow").value),sick:Number($("sickallow").value),carry:Number($("carry").value),sickCarry:Number($("sickcarry").value)};if(!Object.values(a).every(x=>num(x,0,8784)))return;state.years[y]=a;save("Allowance saved for "+y+".")};
+$("seed").onclick=()=>{let added=0;for(const c of $("presets").querySelectorAll("input:checked")){const [d,type,note]=templates[+c.value];if(!(state.entries[d]||[]).some(e=>e.type===type&&e.note===note)){(state.entries[d]??=[]).push({id:uid(),type,hours:0,note,status:d<today()?"completed":"approved"});added++}c.checked=false}save(added?added+" templates added.":"No new templates selected.")};
+$("backup").onclick=()=>download("digitalkontacts-backup-"+today()+".json",JSON.stringify(state,null,2),"application/json");$("restore").onclick=()=>$("file").click();$("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;try{if(f.size>10000000)throw Error("Backup is too large");restoreData(JSON.parse(await f.text()))}catch(e){toast("Backup rejected: "+e.message)}finally{$("file").value=""}};
+$("reset").onclick=()=>{if(!confirm("Clear ALL 2.0 events and settings? Your original version's data is untouched. A successful calendar sync cancels removed reminders. Download a backup first if needed."))return;state=defaultState();undo=null;blockSave=false;theme();save("2.0 data reset.");syncSettings()};
+matchMedia("(prefers-color-scheme: light)").addEventListener("change",theme);theme();nav("home");if(pilotAllowed()){refreshCalendarSyncControls();requestCalendarSync();window.addEventListener("online",requestCalendarSync);window.addEventListener("pageshow",requestCalendarSync);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")requestCalendarSync()});}if(legacyFound)toast("Original calendar copied. Previous version data is untouched.");
+</script></body></html>

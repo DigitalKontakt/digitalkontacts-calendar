@@ -1,0 +1,30 @@
+// Separate HTTPS trial build. No deploy command. Requires explicit dedicated origins.
+import {readFile,writeFile,copyFile,realpath} from "node:fs/promises";
+import {resolve,dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {execFileSync} from "node:child_process";
+import {exactOrigin} from "./trial-api.mjs";
+const here=dirname(fileURLToPath(import.meta.url));
+const [sourceArg,outArg,site,api]=process.argv.slice(2);
+if(!sourceArg||!outArg||!exactOrigin(site)||!exactOrigin(api)||site===api)throw Error("Usage: node trial-build.mjs REPOSITORY_ROOT NEW_OUTPUT_DIR DEDICATED_HTTPS_SITE_ORIGIN DEDICATED_HTTPS_API_ORIGIN");
+const source=await realpath(resolve(sourceArg)),out=resolve(outArg);
+const original=await readFile(join(source,"index.html"),"utf8");
+for(const match of original.matchAll(/const PILOT_(?:ORIGIN|API)="([^"]+)";/g))if(match[1]===site||match[1]===api)throw Error("Never use an existing pilot origin.");
+execFileSync(process.execPath,[join(here,"build.mjs"),source,out],{stdio:"inherit"});
+let html=await readFile(join(out,"index.html"),"utf8");
+function once(before,after){if(html.split(before).length!==2)throw Error("Review source changed; inspect integration.");html=html.replace(before,after)}
+once('if(!["localhost","127.0.0.1","[::1]"].includes(location.hostname))throw Error("Notification review is localhost-only; do not publish this build.");','if(location.origin!=='+JSON.stringify(site)+')throw Error("Wrong isolated trial origin.");');
+once('KEY="dk_public_review_calendar_v1", OLD="dk_public_review_no_legacy"','KEY="dk_public_trial_calendar_v1", OLD="dk_public_trial_no_legacy"');
+once('Reminders are saved locally for this review. Background delivery is not connected.','Reminders are saved on this device. Sync explicitly in Manage notifications to update the trial service.');
+once('Background delivery is not connected in this review','Separate development notification trial');
+once('Preview alert wording below. Apple and Google Calendar alerts remain available.','Enroll and verify below, then explicitly sync. Apple and Google Calendar alerts remain available.');
+once('src="./review.mjs"','src="./trial-ui.mjs"');
+once('<head>','<head><meta http-equiv="Content-Security-Policy" content="script-src \'self\' \'unsafe-inline\'; connect-src \'self\' '+api+'; frame-src '+api+'; object-src \'none\'; base-uri \'none\'"><meta name="referrer" content="no-referrer">');
+await writeFile(join(out,"index.html"),html);
+await writeFile(join(out,"store.mjs"),(await readFile(join(out,"store.mjs"),"utf8")).replace('dk-public-notifications-review-v1','dk-public-notifications-trial-v1'));
+await writeFile(join(out,"trial-config.mjs"),"export default "+JSON.stringify({site,api})+";\n");
+for(const file of ["trial-api.mjs","trial-controller.mjs","trial-ui.mjs"])await copyFile(join(here,file),join(out,file));
+const manifest=JSON.parse(await readFile(join(out,"manifest.webmanifest"),"utf8"));
+Object.assign(manifest,{name:"DigitalKontacts Notification Trial",short_name:"DigitalKontacts Trial",id:"./notification-trial"});
+await writeFile(join(out,"manifest.webmanifest"),JSON.stringify(manifest));
+console.log("Built isolated trial files. Not deployed; confirm origin and separate service configuration before hosting.");
